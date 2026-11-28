@@ -1,0 +1,4495 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.dashboard_zuhause",
+  "data": {
+    "config": {
+      "title": "Zuhause",
+      "views": [
+        {
+          "title": "Übersicht",
+          "path": "home",
+          "icon": "mdi:home",
+          "type": "sections",
+          "max_columns": 4,
+          "badges": [
+            {
+              "type": "entity",
+              "entity": "person.lukas",
+              "show_name": true,
+              "show_state": true,
+              "show_icon": true
+            },
+            {
+              "type": "entity",
+              "entity": "person.jonas",
+              "show_name": true,
+              "show_state": true,
+              "show_icon": true
+            },
+            {
+              "type": "entity",
+              "entity": "person.tobias",
+              "show_name": true,
+              "show_state": true,
+              "show_icon": true
+            },
+            {
+              "type": "entity",
+              "entity": "person.mama",
+              "show_name": true,
+              "show_state": true,
+              "show_icon": true
+            },
+            {
+              "type": "entity",
+              "entity": "person.papa",
+              "show_name": true,
+              "show_state": true,
+              "show_icon": true
+            },
+            {
+              "type": "entity",
+              "entity": "weather.forecast_home",
+              "show_name": false,
+              "show_state": true
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.netzleistung_gesamt",
+              "name": "Netz",
+              "show_name": true,
+              "show_state": true
+            }
+          ],
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Klima",
+                  "heading_style": "title",
+                  "icon": "mdi:thermometer"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_temperatur",
+                  "name": "Wohnzimmer",
+                  "icon": "mdi:sofa",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.lukas_wohnzimmer_temperatur",
+                  "name": "Lukas Schrank",
+                  "icon": "mdi:television",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.lukas_bett_temperatur",
+                  "name": "Lukas Bett",
+                  "icon": "mdi:bed",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.elternschlafzimmer_temperatur",
+                  "name": "Elternschlafzimmer",
+                  "icon": "mdi:bed-king",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.bad_temperatur",
+                  "name": "Bad",
+                  "icon": "mdi:shower",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_aussentemperatur",
+                  "name": "Außen",
+                  "icon": "mdi:home-thermometer-outline",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Temperaturen (24 h)",
+                  "hours_to_show": 24,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": "fade",
+                    "labels": false,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.wohnzimmer_temperatur",
+                      "name": "Wohnzimmer"
+                    },
+                    {
+                      "entity": "sensor.lukas_wohnzimmer_temperatur",
+                      "name": "Lukas Wohnzimmer"
+                    },
+                    {
+                      "entity": "sensor.elternschlafzimmer_temperatur",
+                      "name": "Elternschlafzimmer"
+                    },
+                    {
+                      "entity": "sensor.bad_temperatur",
+                      "name": "Bad"
+                    },
+                    {
+                      "entity": "sensor.waermepumpe_aussentemperatur",
+                      "name": "Außen"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "heading",
+                  "heading": "Klimaanlage Lukas",
+                  "heading_style": "subtitle",
+                  "icon": "mdi:air-conditioner",
+                  "entities": [
+                    {
+                      "entity": "binary_sensor.klimaanlage_lukas_verbindung",
+                      "content": "state"
+                    }
+                  ]
+                },
+                {
+                  "type": "thermostat",
+                  "entity": "climate.klimaanlage_lukas",
+                  "name": "Klimaanlage Lukas",
+                  "features": [
+                    {
+                      "type": "climate-hvac-modes",
+                      "hvac_modes": [
+                        "off",
+                        "cool",
+                        "heat",
+                        "auto",
+                        "dry",
+                        "fan_only"
+                      ]
+                    },
+                    {
+                      "type": "climate-fan-modes",
+                      "style": "dropdown"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.klimaanlage_lukas_eco",
+                  "name": "Eco",
+                  "grid_options": {
+                    "columns": 4
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.klimaanlage_lukas_boost",
+                  "name": "Boost",
+                  "grid_options": {
+                    "columns": 4
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.klimaanlage_lukas_schlafmodus",
+                  "name": "Schlafmodus",
+                  "grid_options": {
+                    "columns": 4
+                  }
+                },
+                {
+                  "type": "heading",
+                  "heading": "Automatik",
+                  "heading_style": "subtitle",
+                  "icon": "mdi:thermostat-auto",
+                  "entities": [
+                    {
+                      "entity": "sensor.klima_lukas_modus",
+                      "content": "state"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.klima_lukas_automatik",
+                  "name": "Automatik",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.klima_lukas_modus",
+                  "name": "Modus gerade",
+                  "state_content": [
+                    "state",
+                    "ziel"
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.klima_lukas_ziel_tag",
+                  "name": "Ziel Tag",
+                  "icon": "mdi:sofa",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "buttons"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.klima_lukas_ziel_nacht",
+                  "name": "Ziel Nacht",
+                  "icon": "mdi:bed",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "buttons"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.klima_lukas_ziel_weg",
+                  "name": "Ziel unterwegs",
+                  "icon": "mdi:home-export-outline",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "buttons"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.klima_lukas_ausgleich",
+                  "name": "Ausgleich Gerätefühler",
+                  "icon": "mdi:thermometer-plus",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "buttons"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_datetime.klima_lukas_nacht_ab",
+                  "name": "Nacht ab",
+                  "icon": "mdi:weather-night",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_datetime.klima_lukas_tag_ab",
+                  "name": "Tag ab (Aufstehen)",
+                  "icon": "mdi:weather-sunset-up",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_datetime.klima_lukas_pause_bis",
+                  "name": "Pause nach Handbedienung bis",
+                  "icon": "mdi:pause-circle-outline",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Lukas Zimmer: Klimaanlage → Schrank → Bett (24 h)",
+                  "hours_to_show": 24,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": false,
+                    "labels": false,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.klimaanlage_lukas_raumtemperatur",
+                      "name": "Fühler Klimaanlage"
+                    },
+                    {
+                      "entity": "sensor.lukas_wohnzimmer_temperatur",
+                      "name": "Schrank (Mitte)"
+                    },
+                    {
+                      "entity": "sensor.lukas_bett_temperatur",
+                      "name": "Bett"
+                    },
+                    {
+                      "entity": "climate.klimaanlage_lukas",
+                      "attribute": "temperature",
+                      "name": "Soll am Gerät",
+                      "show_line": true,
+                      "smoothing": false
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Heizung",
+                  "heading_style": "title",
+                  "icon": "mdi:heat-pump",
+                  "entities": [
+                    {
+                      "entity": "binary_sensor.waermepumpe_kompressor"
+                    },
+                    {
+                      "entity": "sensor.waermepumpe_wechselrichter_leistung"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_wechselrichter_leistung",
+                  "name": "Leistung",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:flash"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_ww_speichertemperatur",
+                  "name": "Warmwasser",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:water-boiler"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_heizkoerper_vorlauftemperatur",
+                  "name": "Vorlauf Heizkörper",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:radiator"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_fussbodenheizung_vorlauftemperatur",
+                  "name": "Vorlauf Fußbodenheizung",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:heating-coil"
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.heizkoerper",
+                  "name": "Heizkörper",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "features": [
+                    {
+                      "type": "climate-preset-modes",
+                      "style": "dropdown",
+                      "preset_modes": [
+                        "comfort",
+                        "home",
+                        "sleep"
+                      ]
+                    }
+                  ],
+                  "icon": "mdi:radiator"
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.fussbodenheizung",
+                  "name": "Fußbodenheizung",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "features": [
+                    {
+                      "type": "climate-preset-modes",
+                      "style": "dropdown",
+                      "preset_modes": [
+                        "comfort",
+                        "home",
+                        "sleep"
+                      ]
+                    }
+                  ],
+                  "icon": "mdi:heating-coil"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_saisonale_arbeitszahl",
+                  "name": "Jahresarbeitszahl",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:speedometer"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_stromverbrauch_dieses_jahr",
+                  "name": "Strom dieses Jahr",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:lightning-bolt"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Energie",
+                  "heading_style": "title",
+                  "icon": "mdi:lightning-bolt",
+                  "entities": [
+                    {
+                      "entity": "sensor.netzleistung_gesamt"
+                    }
+                  ]
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.netzbezug",
+                  "name": "Bezug heute",
+                  "icon": "mdi:transmission-tower-import",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.einspeisung",
+                  "name": "Einspeisung heute",
+                  "icon": "mdi:transmission-tower-export",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.balkonkraftwerk_energie",
+                  "name": "Balkonkraftwerk heute",
+                  "icon": "mdi:solar-panel",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.waermepumpe_stromverbrauch_dieses_jahr",
+                  "name": "Wärmepumpe heute",
+                  "icon": "mdi:heat-pump",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.waschmaschine_energie",
+                  "name": "Waschmaschine heute",
+                  "icon": "mdi:washing-machine",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.homeserver_energie",
+                  "name": "Homeserver heute",
+                  "icon": "mdi:server",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Netz, Wärmepumpe & Balkonkraftwerk (24 h)",
+                  "hours_to_show": 24,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": "fade",
+                    "labels": false,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.netzleistung_gesamt",
+                      "name": "Netz"
+                    },
+                    {
+                      "entity": "sensor.waermepumpe_wechselrichter_leistung",
+                      "name": "Wärmepumpe",
+                      "color": "#e91e63"
+                    },
+                    {
+                      "entity": "sensor.balkonkraftwerk_leistung",
+                      "name": "Balkonkraftwerk",
+                      "color": "#ffb300"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  },
+                  "cache": false
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Licht & Szenen",
+                  "heading_style": "title",
+                  "icon": "mdi:lightbulb-group"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.wohnzimmer",
+                  "name": "Wohnzimmer",
+                  "features": [
+                    {
+                      "type": "light-brightness"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.hue_surimu_panel_1",
+                  "name": "Surimu Panel",
+                  "features": [
+                    {
+                      "type": "light-brightness"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.lightbar",
+                  "name": "Lightbar",
+                  "features": [
+                    {
+                      "type": "light-brightness"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.led_schreibtisch",
+                  "name": "LED Schreibtisch",
+                  "icon": "mdi:led-strip-variant",
+                  "features": [
+                    {
+                      "type": "light-brightness"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.led_schreibtisch_folgt_hue",
+                  "name": "LED folgt Hue",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.pc_beleuchtung",
+                  "name": "PC Beleuchtung",
+                  "icon": "mdi:desktop-tower",
+                  "features": [
+                    {
+                      "type": "light-brightness"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.pc_tastatur",
+                  "name": "PC Tastatur",
+                  "icon": "mdi:keyboard",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "scene.wohnzimmer_konzentrieren",
+                  "name": "Konzentrieren",
+                  "icon": "mdi:head-lightbulb",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "scene.turn_on",
+                    "target": {
+                      "entity_id": "scene.wohnzimmer_konzentrieren"
+                    }
+                  },
+                  "hide_state": true,
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "scene.wohnzimmer_energie_tanken",
+                  "name": "Energie tanken",
+                  "icon": "mdi:white-balance-sunny",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "scene.turn_on",
+                    "target": {
+                      "entity_id": "scene.wohnzimmer_energie_tanken"
+                    }
+                  },
+                  "hide_state": true,
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "scene.wohnzimmer_herbstrotkehlchen",
+                  "name": "Herbstrotkehlchen",
+                  "icon": "mdi:leaf-maple",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "scene.turn_on",
+                    "target": {
+                      "entity_id": "scene.wohnzimmer_herbstrotkehlchen"
+                    }
+                  },
+                  "hide_state": true,
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "scene.wohnzimmer_rot",
+                  "name": "Rot",
+                  "icon": "mdi:palette",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "scene.turn_on",
+                    "target": {
+                      "entity_id": "scene.wohnzimmer_rot"
+                    }
+                  },
+                  "hide_state": true,
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "scene.wohnzimmer_lilla",
+                  "name": "Lila",
+                  "icon": "mdi:palette-outline",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "scene.turn_on",
+                    "target": {
+                      "entity_id": "scene.wohnzimmer_lilla"
+                    }
+                  },
+                  "hide_state": true,
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "scene.wohnzimmer_nachtlicht",
+                  "name": "Nachtlicht",
+                  "icon": "mdi:weather-night",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "scene.turn_on",
+                    "target": {
+                      "entity_id": "scene.wohnzimmer_nachtlicht"
+                    }
+                  },
+                  "hide_state": true,
+                  "grid_options": {
+                    "columns": 6
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Wetter",
+                  "heading_style": "title",
+                  "icon": "mdi:weather-partly-cloudy"
+                },
+                {
+                  "type": "weather-forecast",
+                  "entity": "weather.forecast_home",
+                  "forecast_type": "daily",
+                  "show_forecast": true
+                },
+                {
+                  "type": "heading",
+                  "heading": "Haus",
+                  "heading_style": "title",
+                  "icon": "mdi:home"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.gang_bewegung",
+                  "name": "Gang",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.treppenhaus_bewegung",
+                  "name": "Treppenhaus",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.waschmaschine",
+                  "name": "Waschmaschine",
+                  "icon": "mdi:washing-machine",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.waschmaschine_schalten",
+                    "confirmation": {
+                      "text": "Waschmaschine ein- bzw. ausschalten? (Läuft sie gerade, bleibt sie an.)"
+                    }
+                  },
+                  "icon_tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.waschmaschine_schalten",
+                    "confirmation": {
+                      "text": "Waschmaschine ein- bzw. ausschalten? (Läuft sie gerade, bleibt sie an.)"
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.wohnzimmer_schalter_1",
+                  "name": "Schalter 1",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.wohnzimmer_schalter_2",
+                  "name": "Schalter 2",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.homeserver_leistung",
+                  "name": "Homeserver",
+                  "icon": "mdi:server",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "vacuum.wohnzimmer_saros_20",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "name": "Saugroboter",
+                  "tap_action": {
+                    "action": "navigate",
+                    "navigation_path": "/dashboard-zuhause/saugroboter"
+                  },
+                  "features": [
+                    {
+                      "type": "vacuum-commands",
+                      "commands": [
+                        "start_pause",
+                        "return_home"
+                      ]
+                    }
+                  ],
+                  "features_position": "inline"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Spritpreise",
+                  "heading_style": "title",
+                  "icon": "mdi:gas-station",
+                  "entities": [
+                    {
+                      "entity": "binary_sensor.sprit_diesenbach_geoeffnet",
+                      "content": "state"
+                    }
+                  ]
+                },
+                {
+                  "type": "heading",
+                  "heading": "Avia Diesenbach (Hagebaumarkt)",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.sprit_diesenbach_diesel",
+                  "name": "Diesel",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "icon": "mdi:gas-station"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.sprit_diesenbach_super_e5",
+                  "name": "Super E5",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "icon": "mdi:gas-station"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.sprit_diesenbach_super_e10",
+                  "name": "Super E10",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "icon": "mdi:gas-station"
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Avia Diesenbach – letzte 48 Stunden",
+                  "hours_to_show": 48,
+                  "entities": [
+                    {
+                      "entity": "sensor.sprit_diesenbach_diesel",
+                      "name": "Diesel"
+                    },
+                    {
+                      "entity": "sensor.sprit_diesenbach_super_e5",
+                      "name": "Super E5"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "heading",
+                  "heading": "Am günstigsten (unsere 5 Tankstellen)",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.sprit_guenstigster_diesel",
+                  "name": "Diesel",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:tag-arrow-down",
+                  "state_content": [
+                    "state",
+                    "tankstelle"
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.sprit_guenstigster_super_e5",
+                  "name": "Super E5",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:tag-arrow-down",
+                  "state_content": [
+                    "state",
+                    "tankstelle"
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Alle Tankstellen · Diesel",
+                  "show_header_toggle": false,
+                  "state_color": false,
+                  "entities": [
+                    {
+                      "entity": "sensor.sprit_diesenbach_diesel",
+                      "name": "Avia Diesenbach"
+                    },
+                    {
+                      "entity": "sensor.sprit_esso_diesel",
+                      "name": "Esso Regenstauf"
+                    },
+                    {
+                      "entity": "sensor.sprit_regensburg_diesel",
+                      "name": "JET Regensburg"
+                    },
+                    {
+                      "entity": "sensor.sprit_burglengenfeld_diesel",
+                      "name": "Burglengenfeld"
+                    },
+                    {
+                      "entity": "sensor.sprit_zeitlarn_diesel",
+                      "name": "Avia Zeitlarn"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "entities",
+                  "title": "Alle Tankstellen · Super E5",
+                  "show_header_toggle": false,
+                  "state_color": false,
+                  "entities": [
+                    {
+                      "entity": "sensor.sprit_diesenbach_super_e5",
+                      "name": "Avia Diesenbach"
+                    },
+                    {
+                      "entity": "sensor.sprit_esso_super_e5",
+                      "name": "Esso Regenstauf"
+                    },
+                    {
+                      "entity": "sensor.sprit_regensburg_super_e5",
+                      "name": "JET Regensburg"
+                    },
+                    {
+                      "entity": "sensor.sprit_burglengenfeld_super_e5",
+                      "name": "Burglengenfeld"
+                    },
+                    {
+                      "entity": "sensor.sprit_zeitlarn_super_e5",
+                      "name": "Avia Zeitlarn"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "markdown",
+                  "content": "<small>Spritpreise: [Tankerkönig](https://www.tankerkoenig.de) / MTS-K, Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)</small>",
+                  "text_only": true,
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Werbeblocker",
+                  "icon": "mdi:shield-check-outline"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.adguard_home_schutz",
+                  "name": "Werbeblocker",
+                  "icon": "mdi:shield-check-outline",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "script.werbeblocker_pausieren",
+                  "name": "30 Min. pausieren",
+                  "icon": "mdi:shield-off-outline",
+                  "hide_state": true,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.werbeblocker_pausieren",
+                    "data": {
+                      "minuten": 30
+                    }
+                  },
+                  "icon_tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.werbeblocker_pausieren",
+                    "data": {
+                      "minuten": 30
+                    }
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.adguard_home_anteil_blockierter_dns_abfragen",
+                  "name": "Anteil geblockt"
+                },
+                {
+                  "type": "heading",
+                  "heading": "Musik",
+                  "heading_style": "subtitle",
+                  "icon": "mdi:music"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.music_assistant",
+                  "name": "Music Assistant",
+                  "icon": "mdi:music-box-multiple",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.musikanlage_bluetooth",
+                  "name": "Musikanlage Bluetooth",
+                  "icon": "mdi:bluetooth-audio",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "script.musikanlage_neu_verbinden",
+                  "name": "Neu verbinden",
+                  "icon": "mdi:bluetooth-connect",
+                  "hide_state": true,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.turn_on",
+                    "target": {
+                      "entity_id": "script.musikanlage_neu_verbinden"
+                    }
+                  },
+                  "icon_tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.turn_on",
+                    "target": {
+                      "entity_id": "script.musikanlage_neu_verbinden"
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.server_ram_auslastung",
+                  "name": "Server-RAM",
+                  "icon": "mdi:memory",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Räume",
+          "path": "raeume",
+          "icon": "mdi:floor-plan",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Wohnzimmer",
+                  "heading_style": "title",
+                  "icon": "mdi:sofa",
+                  "entities": [
+                    {
+                      "entity": "sensor.wohnzimmer_temperatur"
+                    },
+                    {
+                      "entity": "sensor.wohnzimmer_luftfeuchtigkeit"
+                    }
+                  ]
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Wohnzimmer (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.wohnzimmer_temperatur",
+                      "name": "Temperatur"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Luftfeuchtigkeit",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.wohnzimmer_luftfeuchtigkeit",
+                      "name": "Feuchte"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  },
+                  "color_thresholds": [
+                    {
+                      "value": 0,
+                      "color": "#03a9f4"
+                    },
+                    {
+                      "value": 65,
+                      "color": "#ff9800"
+                    },
+                    {
+                      "value": 75,
+                      "color": "#f44336"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.wohnzimmer_schalter_1",
+                  "name": "Schalter 1",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.wohnzimmer_schalter_2",
+                  "name": "Schalter 2",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.wohnzimmer_oben_links",
+                  "name": "Oben links",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:ceiling-light"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.wohnzimmer_oben_rechts",
+                  "name": "Oben rechts",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:ceiling-light"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.wohnzimmer_unten_links",
+                  "name": "Unten links",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:ceiling-light"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.wohnzimmer_unten_rechts",
+                  "name": "Unten rechts",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:ceiling-light"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Lukas Zimmer",
+                  "heading_style": "title",
+                  "icon": "mdi:television",
+                  "entities": [
+                    {
+                      "entity": "sensor.lukas_wohnzimmer_temperatur"
+                    },
+                    {
+                      "entity": "sensor.lukas_bett_temperatur"
+                    },
+                    {
+                      "entity": "sensor.lukas_wohnzimmer_luftfeuchtigkeit"
+                    }
+                  ]
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Temperatur Schrank / Bett (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": "fade",
+                    "labels": false,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.lukas_wohnzimmer_temperatur",
+                      "name": "Schrank"
+                    },
+                    {
+                      "entity": "sensor.lukas_bett_temperatur",
+                      "name": "Bett"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Luftfeuchtigkeit",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": "fade",
+                    "labels": false,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.lukas_wohnzimmer_luftfeuchtigkeit",
+                      "name": "Schrank"
+                    },
+                    {
+                      "entity": "sensor.lukas_bett_luftfeuchtigkeit",
+                      "name": "Bett"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  },
+                  "color_thresholds": [
+                    {
+                      "value": 0,
+                      "color": "#03a9f4"
+                    },
+                    {
+                      "value": 65,
+                      "color": "#ff9800"
+                    },
+                    {
+                      "value": 75,
+                      "color": "#f44336"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.wohnzimmer",
+                  "name": "Wohnzimmer",
+                  "features": [
+                    {
+                      "type": "light-brightness"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.hue_surimu_panel_1",
+                  "name": "Surimu Panel",
+                  "features": [
+                    {
+                      "type": "light-brightness"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.lightbar",
+                  "name": "Lightbar",
+                  "features": [
+                    {
+                      "type": "light-brightness"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.led_schreibtisch",
+                  "name": "LED Schreibtisch",
+                  "icon": "mdi:led-strip-variant",
+                  "features": [
+                    {
+                      "type": "light-brightness"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.led_schreibtisch_folgt_hue",
+                  "name": "LED folgt Hue",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.pc_beleuchtung",
+                  "name": "PC Beleuchtung",
+                  "icon": "mdi:desktop-tower",
+                  "features": [
+                    {
+                      "type": "light-brightness"
+                    }
+                  ],
+                  "features_position": "inline",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.pc_tastatur",
+                  "name": "PC Tastatur",
+                  "icon": "mdi:keyboard",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Elternschlafzimmer",
+                  "heading_style": "title",
+                  "icon": "mdi:bed-king",
+                  "entities": [
+                    {
+                      "entity": "sensor.elternschlafzimmer_temperatur"
+                    },
+                    {
+                      "entity": "sensor.elternschlafzimmer_luftfeuchtigkeit"
+                    }
+                  ]
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Elternschlafzimmer (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.elternschlafzimmer_temperatur",
+                      "name": "Temperatur"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Luftfeuchtigkeit",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.elternschlafzimmer_luftfeuchtigkeit",
+                      "name": "Feuchte"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  },
+                  "color_thresholds": [
+                    {
+                      "value": 0,
+                      "color": "#03a9f4"
+                    },
+                    {
+                      "value": 65,
+                      "color": "#ff9800"
+                    },
+                    {
+                      "value": 75,
+                      "color": "#f44336"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Bad",
+                  "heading_style": "title",
+                  "icon": "mdi:shower",
+                  "entities": [
+                    {
+                      "entity": "sensor.bad_temperatur"
+                    },
+                    {
+                      "entity": "sensor.bad_luftfeuchtigkeit"
+                    }
+                  ]
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Bad (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.bad_temperatur",
+                      "name": "Temperatur"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Luftfeuchtigkeit",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.bad_luftfeuchtigkeit",
+                      "name": "Feuchte"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  },
+                  "color_thresholds": [
+                    {
+                      "value": 0,
+                      "color": "#03a9f4"
+                    },
+                    {
+                      "value": 65,
+                      "color": "#ff9800"
+                    },
+                    {
+                      "value": 75,
+                      "color": "#f44336"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Außen",
+                  "heading_style": "title",
+                  "icon": "mdi:home-thermometer-outline",
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_aussentemperatur"
+                    },
+                    {
+                      "entity": "sensor.aussen_luftfeuchtigkeit"
+                    }
+                  ]
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Außen (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_aussentemperatur",
+                      "name": "Temperatur"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Luftfeuchtigkeit",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.aussen_luftfeuchtigkeit",
+                      "name": "Feuchte"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  },
+                  "color_thresholds": [
+                    {
+                      "value": 0,
+                      "color": "#03a9f4"
+                    },
+                    {
+                      "value": 65,
+                      "color": "#ff9800"
+                    },
+                    {
+                      "value": 75,
+                      "color": "#f44336"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Gang & Treppenhaus",
+                  "heading_style": "title",
+                  "icon": "mdi:stairs"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.gang_bewegung",
+                  "name": "Bewegung Gang"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.gang_bewegungsmelder_helligkeit",
+                  "name": "Helligkeit Gang"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.treppenhaus_bewegung",
+                  "name": "Bewegung Treppenhaus"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.treppenhaus_bewegungsmelder_helligkeit",
+                  "name": "Helligkeit Treppenhaus"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Energie",
+          "path": "energie",
+          "icon": "mdi:lightning-bolt",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Heute",
+                  "heading_style": "title",
+                  "icon": "mdi:calendar-today"
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.netzbezug",
+                  "name": "Bezug",
+                  "icon": "mdi:transmission-tower-import",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.einspeisung",
+                  "name": "Einspeisung",
+                  "icon": "mdi:transmission-tower-export",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.homeserver_energie",
+                  "name": "Homeserver",
+                  "icon": "mdi:server",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.balkonkraftwerk_energie",
+                  "name": "Balkonkraftwerk",
+                  "icon": "mdi:solar-panel",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.waschmaschine_energie",
+                  "name": "Waschmaschine",
+                  "icon": "mdi:washing-machine",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.waermepumpe_stromverbrauch_dieses_jahr",
+                  "name": "Wärmepumpe",
+                  "icon": "mdi:heat-pump",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "energy-date-selection"
+                },
+                {
+                  "type": "energy-distribution",
+                  "link_dashboard": true
+                },
+                {
+                  "type": "energy-usage-graph"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Leistung",
+                  "heading_style": "title",
+                  "icon": "mdi:flash",
+                  "entities": [
+                    {
+                      "entity": "sensor.netzleistung_gesamt"
+                    }
+                  ]
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Netz & Phasen (24 h)",
+                  "hours_to_show": 24,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": "fade",
+                    "labels": false,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.netzleistung_gesamt",
+                      "name": "Gesamt"
+                    },
+                    {
+                      "entity": "sensor.strom_phase_a_leistung",
+                      "name": "Phase A"
+                    },
+                    {
+                      "entity": "sensor.strom_phase_b_leistung",
+                      "name": "Phase B"
+                    },
+                    {
+                      "entity": "sensor.strom_phase_c_leistung",
+                      "name": "Phase C"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.strom_phase_a_leistung",
+                  "name": "Phase A",
+                  "grid_options": {
+                    "columns": 4
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.strom_phase_b_leistung",
+                  "name": "Phase B",
+                  "grid_options": {
+                    "columns": 4
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.strom_phase_c_leistung",
+                  "name": "Phase C",
+                  "grid_options": {
+                    "columns": 4
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Bezug, Einspeisung & Wärmepumpe pro Tag (30 Tage)",
+                  "entities": [
+                    "sensor.netzbezug",
+                    "sensor.einspeisung",
+                    "sensor.waermepumpe_stromverbrauch_dieses_jahr"
+                  ],
+                  "stat_types": [
+                    "change"
+                  ],
+                  "chart_type": "bar",
+                  "period": "day",
+                  "days_to_show": 30
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Waschmaschine",
+                  "heading_style": "title",
+                  "icon": "mdi:washing-machine",
+                  "entities": [
+                    {
+                      "entity": "sensor.waschmaschine_status",
+                      "content": "state"
+                    },
+                    {
+                      "entity": "sensor.waschmaschine_leistung"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waschmaschine_leistung",
+                  "name": "Leistung",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "icon": "mdi:washing-machine"
+                },
+                {
+                  "type": "statistic",
+                  "entity": "sensor.waschmaschine_energie",
+                  "name": "Heute",
+                  "icon": "mdi:counter",
+                  "period": {
+                    "calendar": {
+                      "period": "day"
+                    }
+                  },
+                  "stat_type": "change",
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.waschmaschine",
+                  "name": "Steckdose",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "icon": "mdi:power-plug",
+                  "icon_tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.waschmaschine_schalten",
+                    "confirmation": {
+                      "text": "Waschmaschine ein- bzw. ausschalten? (Läuft sie gerade, bleibt sie an.)"
+                    }
+                  },
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.waschmaschine_schalten",
+                    "confirmation": {
+                      "text": "Waschmaschine ein- bzw. ausschalten? (Läuft sie gerade, bleibt sie an.)"
+                    }
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.display_waesche",
+                  "name": "Waschgänge (10 Tage)",
+                  "icon": "mdi:washing-machine",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "markdown",
+                  "title": "Waschgänge pro Tag",
+                  "content": "{%- set a = states.sensor.display_waesche.attributes if states.sensor.display_waesche is defined else {} -%}\n{%- set tage = (a.get('tage') or '').split(',') -%}\n{%- set lf = (a.get('laeufe') or '').split(',') -%}\n{%- set mi = (a.get('minuten') or '').split(',') -%}\n{%- set le = (a.get('letzte') or '').split(';') -%}\n{%- if le | length == 2 -%}**Zuletzt:** {{ le[0] }} Uhr, {{ le[1] }} min{%- endif %}\n\n| Tag | Waschgänge | Laufzeit |\n|---|---:|---:|\n{% for i in range(tage | length - 1, -1, -1) -%}\n{%- set m = mi[i] | int(0) -%}\n| {{ tage[i] }} | {{ lf[i] if lf[i] != '0' else '–' }} | {{ ('%d h %02d min' | format(m // 60, m % 60)) if m >= 60 else (m ~ ' min' if m > 0 else '–') }} |\n{% endfor %}\nEin Waschgang = Status „läuft“ bis „fertig“; Pausen unter 15 min zählen zum selben Waschgang. Waschgänge gibt es nur für 10 Tage (so lange speichert HA den Verlauf), den Strom pro Tag dauerhaft (Diagramm unten).",
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Waschmaschine (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.waschmaschine_leistung",
+                      "name": "Leistung",
+                      "color": "#03a9f4"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  },
+                  "cache": false
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Waschmaschine pro Tag (30 Tage)",
+                  "entities": [
+                    "sensor.waschmaschine_energie"
+                  ],
+                  "stat_types": [
+                    "change"
+                  ],
+                  "chart_type": "bar",
+                  "period": "day",
+                  "days_to_show": 30
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Balkonkraftwerk",
+                  "heading_style": "title",
+                  "icon": "mdi:solar-panel",
+                  "entities": [
+                    {
+                      "entity": "sensor.balkonkraftwerk_leistung"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.balkonkraftwerk_leistung",
+                  "name": "Erzeugung jetzt",
+                  "icon": "mdi:solar-power",
+                  "grid_options": {
+                    "columns": 4
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.balkonkraftwerk_heute",
+                  "name": "Heute",
+                  "icon": "mdi:solar-panel",
+                  "grid_options": {
+                    "columns": 4
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.balkonkraftwerk",
+                  "name": "Einspeisung",
+                  "icon": "mdi:power-plug",
+                  "tap_action": {
+                    "action": "more-info"
+                  },
+                  "icon_tap_action": {
+                    "action": "none"
+                  },
+                  "grid_options": {
+                    "columns": 4
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Balkonkraftwerk (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.balkonkraftwerk_leistung",
+                      "name": "Leistung",
+                      "color": "#ffb300"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  },
+                  "cache": false
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Balkonkraftwerk pro Tag (30 Tage)",
+                  "entities": [
+                    "sensor.balkonkraftwerk_energie"
+                  ],
+                  "stat_types": [
+                    "change"
+                  ],
+                  "chart_type": "bar",
+                  "period": "day",
+                  "days_to_show": 30
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Wärmepumpe",
+                  "heading_style": "title",
+                  "icon": "mdi:heat-pump",
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_wechselrichter_leistung"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_wechselrichter_leistung",
+                  "name": "Leistung jetzt",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:flash"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_stromverbrauch_dieses_jahr",
+                  "name": "Strom dieses Jahr",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:lightning-bolt"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_heizung_stromverbrauch_diesen_monat",
+                  "name": "Heizen diesen Monat",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:radiator"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_ww_stromverbrauch_diesen_monat",
+                  "name": "Warmwasser diesen Monat",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:water-boiler"
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Wärmepumpe Leistung (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_wechselrichter_leistung",
+                      "name": "Leistung",
+                      "color": "#e91e63"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Wärmepumpe Strom pro Tag (30 Tage)",
+                  "entities": [
+                    "sensor.waermepumpe_stromverbrauch_dieses_jahr"
+                  ],
+                  "stat_types": [
+                    "change"
+                  ],
+                  "chart_type": "bar",
+                  "period": "day",
+                  "days_to_show": 30
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Heizung",
+          "path": "heizung",
+          "icon": "mdi:heat-pump",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Kompressor-Analyse",
+                  "heading_style": "title",
+                  "icon": "mdi:chart-timeline-variant",
+                  "entities": [
+                    {
+                      "entity": "binary_sensor.waermepumpe_kompressor"
+                    }
+                  ]
+                },
+                {
+                  "type": "markdown",
+                  "content": "Jeder Kompressorstart verschleißt – gut sind **wenige Starts** und **lange Laufzeiten am Stück**. Werte gleitend über die letzten 24 h. Nur Messung, keine Automatik. Abfrage alle 2 min: sehr kurze Läufe fehlen in der Zeitleiste, der Startzähler zählt sie trotzdem.",
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_kompressorstarts_24_h",
+                  "name": "Starts (24 h)",
+                  "icon": "mdi:counter",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "vertical": true
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_kompressor_laufzeit_24_h",
+                  "name": "Laufzeit (24 h)",
+                  "icon": "mdi:timer-play-outline",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "vertical": true
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_kompressor_laufzeit_je_start_24_h",
+                  "name": "Ø je Start",
+                  "icon": "mdi:timer-outline",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "vertical": true
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Kompressor an/aus, Warmwasser, Programm (48 h)",
+                  "hours_to_show": 48,
+                  "entities": [
+                    {
+                      "entity": "binary_sensor.waermepumpe_kompressor",
+                      "name": "Kompressor"
+                    },
+                    {
+                      "entity": "binary_sensor.waermepumpe_einmalige_ladung",
+                      "name": "WW einmal aufheizen"
+                    },
+                    {
+                      "entity": "binary_sensor.waermepumpe_heizkoerper_pumpe",
+                      "name": "Pumpe Heizkörper"
+                    },
+                    {
+                      "entity": "binary_sensor.waermepumpe_fussbodenheizung_pumpe",
+                      "name": "Pumpe Fußboden"
+                    },
+                    {
+                      "entity": "sensor.waermepumpe_kompressor_phase",
+                      "name": "Kompressor-Phase"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Stromverbrauch Wärmepumpe (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 6,
+                  "line_width": 2,
+                  "smoothing": false,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": "fade",
+                    "labels": false,
+                    "icon": false,
+                    "extrema": true
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_wechselrichter_leistung",
+                      "name": "Leistung",
+                      "color": "#f9a825"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  },
+                  "lower_bound": 0
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Außen und Wohnzimmer (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 6,
+                  "line_width": 2,
+                  "smoothing": false,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": false,
+                    "labels": false,
+                    "labels_secondary": false,
+                    "icon": false,
+                    "extrema": true
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_aussentemperatur",
+                      "name": "Außen",
+                      "color": "#64b5f6"
+                    },
+                    {
+                      "entity": "sensor.wohnzimmer_temperatur",
+                      "name": "Wohnzimmer",
+                      "color": "#ff8a65",
+                      "y_axis": "secondary"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Starts und Laufzeit, gleitend 24 h (7 Tage)",
+                  "hours_to_show": 168,
+                  "points_per_hour": 1,
+                  "line_width": 2,
+                  "smoothing": false,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": false,
+                    "labels": false,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_kompressorstarts_24_h",
+                      "name": "Starts 24 h",
+                      "color": "#ffa726"
+                    },
+                    {
+                      "entity": "sensor.waermepumpe_kompressor_laufzeit_24_h",
+                      "name": "Laufzeit 24 h (h)",
+                      "color": "#66bb6a",
+                      "y_axis": "secondary"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  },
+                  "lower_bound": 0,
+                  "lower_bound_secondary": 0,
+                  "upper_bound_secondary": 24
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Kompressorstarts pro Tag",
+                  "chart_type": "bar",
+                  "period": "day",
+                  "days_to_show": 30,
+                  "stat_types": [
+                    "change"
+                  ],
+                  "hide_legend": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_kompressor_starts",
+                      "name": "Starts"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Laufstunden pro Tag",
+                  "chart_type": "bar",
+                  "period": "day",
+                  "days_to_show": 30,
+                  "stat_types": [
+                    "change"
+                  ],
+                  "hide_legend": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_kompressor_betriebsstunden",
+                      "name": "Stunden"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Außentemperatur Tagesmittel (30 Tage)",
+                  "chart_type": "line",
+                  "period": "day",
+                  "days_to_show": 30,
+                  "stat_types": [
+                    "mean",
+                    "min",
+                    "max"
+                  ],
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_aussentemperatur",
+                      "name": "Außen"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 3,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Vorher/Nachher-Vergleich",
+                  "heading_style": "title",
+                  "icon": "mdi:scale-balance",
+                  "entities": []
+                },
+                {
+                  "type": "markdown",
+                  "content": "Vergleicht den Stromverbrauch jedes Tages mit dem, was die Wärmepumpe mit den **alten Einstellungen bei gleichem Wetter** gebraucht hätte (Formel aus der Ausgangslage 15.–25.11.2026). **Unter 0 % = gespart.** Einzelne Tage schwanken um ±20 % (Warmwasser, Kochen, Sonne, Lüften) – aussagekräftig ist der Schnitt über **mindestens 7 Tage**.\n\n**So vorgehen:** immer nur **eine** Einstellung ändern, dann 1 Woche warten. Änderungen erscheinen unten im Protokoll und in den Diagrammen als lila Markierung. Unten bei *Komfort* prüfen, dass Wohnzimmer (Fußbodenheizung) und Bad (Heizkörper) nicht zu kalt werden.",
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "iframe",
+                  "url": "http://192.168.178.140:3000/d-solo/waermepumpe-vergleich/vergleich?panelId=1",
+                  "aspect_ratio": "22%",
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "iframe",
+                  "url": "http://192.168.178.140:3000/d-solo/waermepumpe-vergleich/vergleich?panelId=2",
+                  "aspect_ratio": "45%",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "iframe",
+                  "url": "http://192.168.178.140:3000/d-solo/waermepumpe-vergleich/vergleich?panelId=3",
+                  "aspect_ratio": "45%",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "iframe",
+                  "url": "http://192.168.178.140:3000/d-solo/waermepumpe-vergleich/vergleich?panelId=4",
+                  "aspect_ratio": "38%",
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "iframe",
+                  "url": "http://192.168.178.140:3000/d-solo/waermepumpe-vergleich/vergleich?panelId=5",
+                  "aspect_ratio": "60%",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "iframe",
+                  "url": "http://192.168.178.140:3000/d-solo/waermepumpe-vergleich/vergleich?panelId=6",
+                  "aspect_ratio": "60%",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "iframe",
+                  "url": "http://192.168.178.140:3000/d-solo/waermepumpe-vergleich/vergleich?panelId=7",
+                  "aspect_ratio": "30%",
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "markdown",
+                  "title": "Einstellungen: Ausgangslage und jetzt",
+                  "content": "| Einstellung | Ausgangslage | Jetzt |\n|---|---|---|\n{% set v = states('number.waermepumpe_heizkoerper_steigung_der_heizkurve') %}| Heizkörper Neigung | 0,8 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 0.8 else v }} |\n{% set v = states('number.waermepumpe_heizkoerper_verschiebung_der_heizkurve') %}| Heizkörper Niveau | 5 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 5 else v }} |\n{% set v = states('number.waermepumpe_heizkoerper_normale_heiztemperatur') %}| Heizkörper normal | 20 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 20 else v }} |\n{% set v = states('number.waermepumpe_heizkoerper_reduzierte_heiztemperatur') %}| Heizkörper reduziert | 16 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 16 else v }} |\n{% set v = states('number.waermepumpe_heizkoerper_komfort_heiztemperatur') %}| Heizkörper Komfort | 20 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 20 else v }} |\n{% set v = states('number.waermepumpe_fussbodenheizung_steigung_der_heizkurve') %}| Fußboden Neigung | 0,3 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 0.3 else v }} |\n{% set v = states('number.waermepumpe_fussbodenheizung_verschiebung_der_heizkurve') %}| Fußboden Niveau | 2 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 2 else v }} |\n{% set v = states('number.waermepumpe_fussbodenheizung_normale_heiztemperatur') %}| Fußboden normal | 20 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 20 else v }} |\n{% set v = states('number.waermepumpe_fussbodenheizung_reduzierte_heiztemperatur') %}| Fußboden reduziert | 18 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 18 else v }} |\n{% set v = states('number.waermepumpe_fussbodenheizung_komfort_heiztemperatur') %}| Fußboden Komfort | 22 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 22 else v }} |\n{% set v = states('number.waermepumpe_ww_temperatur') %}| Warmwasser Soll | 48 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 48 else v }} |\n{% set v = states('number.waermepumpe_ww_hystereseschalter_ein') %}| WW Hysterese ein | 8 | {{ ('**' ~ v ~ '** ✏️') if is_number(v) and (v | float) != 8 else v }} |",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "logbook",
+                  "title": "Protokoll Änderungen (10 Tage)",
+                  "hours_to_show": 240,
+                  "target": {
+                    "entity_id": [
+                      "number.waermepumpe_heizkoerper_steigung_der_heizkurve",
+                      "number.waermepumpe_heizkoerper_verschiebung_der_heizkurve",
+                      "number.waermepumpe_heizkoerper_normale_heiztemperatur",
+                      "number.waermepumpe_heizkoerper_reduzierte_heiztemperatur",
+                      "number.waermepumpe_heizkoerper_komfort_heiztemperatur",
+                      "number.waermepumpe_fussbodenheizung_steigung_der_heizkurve",
+                      "number.waermepumpe_fussbodenheizung_verschiebung_der_heizkurve",
+                      "number.waermepumpe_fussbodenheizung_normale_heiztemperatur",
+                      "number.waermepumpe_fussbodenheizung_reduzierte_heiztemperatur",
+                      "number.waermepumpe_fussbodenheizung_komfort_heiztemperatur",
+                      "number.waermepumpe_ww_temperatur",
+                      "number.waermepumpe_ww_hystereseschalter_ein",
+                      "select.waermepumpe_warmwasser_betriebsart"
+                    ]
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "button",
+                  "name": "Ganzes Grafana-Dashboard öffnen",
+                  "icon": "mdi:chart-box-outline",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "url",
+                    "url_path": "http://192.168.178.140:3000/d/waermepumpe-vergleich/vergleich?kiosk=1"
+                  },
+                  "grid_options": {
+                    "columns": "full",
+                    "rows": 1
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Heizkreise",
+                  "heading_style": "title",
+                  "icon": "mdi:radiator",
+                  "entities": []
+                },
+                {
+                  "type": "thermostat",
+                  "entity": "climate.heizkoerper",
+                  "name": "Heizkörper",
+                  "features": [
+                    {
+                      "type": "climate-preset-modes",
+                      "style": "icons",
+                      "preset_modes": [
+                        "comfort",
+                        "home",
+                        "sleep"
+                      ]
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "thermostat",
+                  "entity": "climate.fussbodenheizung",
+                  "name": "Fußbodenheizung",
+                  "features": [
+                    {
+                      "type": "climate-preset-modes",
+                      "style": "icons",
+                      "preset_modes": [
+                        "comfort",
+                        "home",
+                        "sleep"
+                      ]
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.waermepumpe_heizkoerper_pumpe",
+                  "name": "Pumpe Heizkörper",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.waermepumpe_fussbodenheizung_pumpe",
+                  "name": "Pumpe Fußbodenheizung",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Vorlauf (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": "fade",
+                    "labels": false,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_heizkoerper_vorlauftemperatur",
+                      "name": "Heizkörper"
+                    },
+                    {
+                      "entity": "sensor.waermepumpe_fussbodenheizung_vorlauftemperatur",
+                      "name": "Fußbodenheizung"
+                    },
+                    {
+                      "entity": "sensor.waermepumpe_aussentemperatur",
+                      "name": "Außen"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Warmwasser",
+                  "heading_style": "title",
+                  "icon": "mdi:water-boiler",
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_ww_speichertemperatur"
+                    }
+                  ]
+                },
+                {
+                  "type": "thermostat",
+                  "entity": "water_heater.warmwasser",
+                  "name": "Warmwasser",
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "select.waermepumpe_warmwasser_betriebsart",
+                  "name": "Betriebsart",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "button.waermepumpe_einmalige_ladung_aktivieren",
+                  "name": "Einmal aufheizen",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:water-plus"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.waermepumpe_einmalige_ladung",
+                  "name": "Aufheizen läuft",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Speicher (48 h)",
+                  "hours_to_show": 48,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": "fade",
+                    "labels": false,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_ww_speichertemperatur",
+                      "name": "Warmwasser",
+                      "color": "#03a9f4"
+                    },
+                    {
+                      "entity": "sensor.waermepumpe_puffertemperatur",
+                      "name": "Puffer",
+                      "color": "#ff9800"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Wärmepumpe",
+                  "heading_style": "title",
+                  "icon": "mdi:heat-pump",
+                  "entities": [
+                    {
+                      "entity": "binary_sensor.waermepumpe_kompressor"
+                    },
+                    {
+                      "entity": "sensor.waermepumpe_kompressor_phase"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_wechselrichter_leistung",
+                  "name": "Leistung",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:flash"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_saisonale_arbeitszahl",
+                  "name": "Jahresarbeitszahl",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:speedometer"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_saisonale_arbeitszahl_heizung",
+                  "name": "JAZ Heizen",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:radiator"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_saisonale_arbeitszahl_warmwasser",
+                  "name": "JAZ Warmwasser",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:water-boiler"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_kompressor_starts",
+                  "name": "Verdichter-Starts",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:counter"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_kompressor_betriebsstunden",
+                  "name": "Betriebsstunden",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:timer-outline"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_heizstab_starts",
+                  "name": "Heizstab-Starts",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:flash-alert"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_heizstab_stunden",
+                  "name": "Heizstab-Stunden",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:flash-alert-outline"
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Temperaturen (24 h)",
+                  "hours_to_show": 24,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": true,
+                    "fill": "fade",
+                    "labels": false,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.waermepumpe_sekundaerkreis_vorlauftemperatur",
+                      "name": "Vorlauf"
+                    },
+                    {
+                      "entity": "sensor.waermepumpe_ruecklauftemperatur",
+                      "name": "Rücklauf"
+                    },
+                    {
+                      "entity": "sensor.waermepumpe_primaerkreis_vorlauftemperatur",
+                      "name": "Luft (Quelle)"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_volumenstrom",
+                  "name": "Volumenstrom",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:waves-arrow-right"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.waermepumpe_vorlaufdruck",
+                  "name": "Druck",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "icon": "mdi:gauge"
+                },
+                {
+                  "type": "entities",
+                  "title": "Heizkurven & Einstellungen (ändern schreibt direkt in die Wärmepumpe)",
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "type": "section",
+                      "label": "Heizkörper"
+                    },
+                    {
+                      "entity": "number.waermepumpe_heizkoerper_steigung_der_heizkurve",
+                      "name": "Steigung"
+                    },
+                    {
+                      "entity": "number.waermepumpe_heizkoerper_verschiebung_der_heizkurve",
+                      "name": "Niveau (Verschiebung)"
+                    },
+                    {
+                      "entity": "number.waermepumpe_heizkoerper_normale_heiztemperatur",
+                      "name": "Normal"
+                    },
+                    {
+                      "entity": "number.waermepumpe_heizkoerper_reduzierte_heiztemperatur",
+                      "name": "Reduziert"
+                    },
+                    {
+                      "entity": "number.waermepumpe_heizkoerper_komfort_heiztemperatur",
+                      "name": "Komfort"
+                    },
+                    {
+                      "type": "section",
+                      "label": "Fußbodenheizung"
+                    },
+                    {
+                      "entity": "number.waermepumpe_fussbodenheizung_steigung_der_heizkurve",
+                      "name": "Steigung"
+                    },
+                    {
+                      "entity": "number.waermepumpe_fussbodenheizung_verschiebung_der_heizkurve",
+                      "name": "Niveau (Verschiebung)"
+                    },
+                    {
+                      "entity": "number.waermepumpe_fussbodenheizung_normale_heiztemperatur",
+                      "name": "Normal"
+                    },
+                    {
+                      "entity": "number.waermepumpe_fussbodenheizung_reduzierte_heiztemperatur",
+                      "name": "Reduziert"
+                    },
+                    {
+                      "entity": "number.waermepumpe_fussbodenheizung_komfort_heiztemperatur",
+                      "name": "Komfort"
+                    },
+                    {
+                      "type": "section",
+                      "label": "Warmwasser"
+                    },
+                    {
+                      "entity": "number.waermepumpe_ww_temperatur",
+                      "name": "Solltemperatur"
+                    },
+                    {
+                      "entity": "number.waermepumpe_ww_hystereseschalter_ein",
+                      "name": "Hysterese ein"
+                    },
+                    {
+                      "entity": "number.waermepumpe_ww_hystereseschalter_aus",
+                      "name": "Hysterese aus"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Saugroboter",
+          "path": "saugroboter",
+          "icon": "mdi:robot-vacuum",
+          "type": "sections",
+          "max_columns": 4,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Saugroboter",
+                  "heading_style": "title",
+                  "icon": "mdi:robot-vacuum",
+                  "badges": []
+                },
+                {
+                  "type": "tile",
+                  "entity": "vacuum.wohnzimmer_saros_20",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "name": "Saros 20",
+                  "features": [
+                    {
+                      "type": "vacuum-commands",
+                      "commands": [
+                        "start_pause",
+                        "stop",
+                        "locate",
+                        "return_home"
+                      ]
+                    }
+                  ],
+                  "features_position": "bottom",
+                  "vertical": false
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_status",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Status"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_batterie",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Akku"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_aktueller_raum",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Aktueller Raum"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_reinigungsfortschritt",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Fortschritt"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_reinigungsbereich",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Fläche (aktuell/letzte)"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_reinigungszeit",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Dauer (aktuell/letzte)"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_staubsauger_fehler",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Fehler Roboter"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_dock_ladestation_fehler",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Fehler Station"
+                },
+                {
+                  "type": "markdown",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "content": "{% from 'saugroboter.jinja' import probleme %}{% set p = probleme() %}{% if p %}{% for x in p.split('|') %}⚠️ {{ x }}\n\n{% endfor %}{% else %}✅ Keine Probleme{% endif %}"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Reinigen",
+                  "heading_style": "title",
+                  "icon": "mdi:play-circle"
+                },
+                {
+                  "type": "heading",
+                  "heading": "Was?",
+                  "heading_style": "subtitle",
+                  "icon": "mdi:broom"
+                },
+                {
+                  "type": "tile",
+                  "entity": "select.wohnzimmer_saros_20_reinigungsmodus",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "name": "Modus",
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ]
+                },
+                {
+                  "type": "heading",
+                  "heading": "Etage",
+                  "heading_style": "subtitle",
+                  "icon": "mdi:layers",
+                  "entities": [
+                    {
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state_content": "state"
+                    }
+                  ]
+                },
+                {
+                  "type": "button",
+                  "name": "Erdgeschoss",
+                  "icon": "mdi:home-floor-0",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.saugroboter_bereich",
+                    "data": {
+                      "karte": "0"
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "button",
+                  "name": "1. Stock",
+                  "icon": "mdi:home-floor-1",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.saugroboter_bereich",
+                    "data": {
+                      "karte": "1"
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "heading",
+                  "heading": "Räume (keine Auswahl = ganze Etage)",
+                  "heading_style": "subtitle",
+                  "icon": "mdi:floor-plan"
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_eg_8",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 0"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_eg_1",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 0"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_eg_2",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 0"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_eg_3",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 0"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_eg_6",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 0"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_eg_5",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 0"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_eg_4",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 0"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_og_1",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 1"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_og_2",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 1"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_og_3",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 1"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_og_4",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 1"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.saugroboter_og_5",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "select.wohnzimmer_saros_20_ausgewahlte_karte",
+                      "state": "Map 1"
+                    }
+                  ],
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "button",
+                  "name": "Starten / Pause",
+                  "icon": "mdi:play-pause",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.saugroboter_start_pause"
+                  },
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "button",
+                  "name": "Auswahl löschen",
+                  "icon": "mdi:selection-off",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.saugroboter_raeume_leeren"
+                  },
+                  "grid_options": {
+                    "columns": 3,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "button",
+                  "name": "Zur Station",
+                  "icon": "mdi:home-import-outline",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "vacuum.return_to_base",
+                    "target": {
+                      "entity_id": "vacuum.wohnzimmer_saros_20"
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 3,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "heading",
+                  "heading": "Routinen aus der App",
+                  "heading_style": "subtitle",
+                  "icon": "mdi:playlist-play"
+                },
+                {
+                  "type": "tile",
+                  "entity": "button.wohnzimmer_saros_20_saugen_dann_wischen",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Saugen, dann wischen",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "button.press",
+                    "target": {
+                      "entity_id": "button.wohnzimmer_saros_20_saugen_dann_wischen"
+                    },
+                    "confirmation": {
+                      "text": "Routine „Saugen, dann wischen“ starten?"
+                    }
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "button.wohnzimmer_saros_20_nur_wischen",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Nur wischen",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "button.press",
+                    "target": {
+                      "entity_id": "button.wohnzimmer_saros_20_nur_wischen"
+                    },
+                    "confirmation": {
+                      "text": "Routine „Nur wischen“ starten?"
+                    }
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "button.wohnzimmer_saros_20_saugen_nacht",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Saugen Nacht",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "button.press",
+                    "target": {
+                      "entity_id": "button.wohnzimmer_saros_20_saugen_nacht"
+                    },
+                    "confirmation": {
+                      "text": "Routine „Saugen Nacht“ starten?"
+                    }
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "button.wohnzimmer_saros_20_intensiv",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Intensiv",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "button.press",
+                    "target": {
+                      "entity_id": "button.wohnzimmer_saros_20_intensiv"
+                    },
+                    "confirmation": {
+                      "text": "Routine „Intensiv“ starten?"
+                    }
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "button.wohnzimmer_saros_20_intensives_kehren",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Intensives Kehren",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "button.press",
+                    "target": {
+                      "entity_id": "button.wohnzimmer_saros_20_intensives_kehren"
+                    },
+                    "confirmation": {
+                      "text": "Routine „Intensives Kehren“ starten?"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Einstellungen",
+                  "heading_style": "title",
+                  "icon": "mdi:tune"
+                },
+                {
+                  "type": "tile",
+                  "entity": "vacuum.wohnzimmer_saros_20",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "name": "Saugstärke",
+                  "features": [
+                    {
+                      "type": "vacuum-fan-speed"
+                    }
+                  ],
+                  "state_content": "fan_speed"
+                },
+                {
+                  "type": "tile",
+                  "entity": "select.wohnzimmer_saros_20_wisch_intensitat",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "name": "Wischstärke",
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "select.wohnzimmer_saros_20_wisch_modus",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "name": "Wischmodus",
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "select.wohnzimmer_saros_20_dock_entleerungsmodus",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "name": "Absaugen an der Station",
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ]
+                },
+                {
+                  "type": "heading",
+                  "heading": "Bitte nicht stören",
+                  "heading_style": "subtitle",
+                  "icon": "mdi:sleep"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.wohnzimmer_saros_20_bitte_nicht_storen",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "name": "Nicht stören"
+                },
+                {
+                  "type": "tile",
+                  "entity": "time.wohnzimmer_saros_20_bitte_nicht_storen_beginn",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "name": "von"
+                },
+                {
+                  "type": "tile",
+                  "entity": "time.wohnzimmer_saros_20_bitte_nicht_storen_ende",
+                  "grid_options": {
+                    "columns": 4
+                  },
+                  "name": "bis"
+                },
+                {
+                  "type": "tile",
+                  "entity": "number.wohnzimmer_saros_20_lautstarke",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "name": "Lautstärke",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "slider"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.wohnzimmer_saros_20_dock_kindersicherung",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "name": "Kindersicherung"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Station",
+                  "heading_style": "title",
+                  "icon": "mdi:home-import-outline"
+                },
+                {
+                  "type": "button",
+                  "name": "Absaugen",
+                  "icon": "mdi:delete-empty",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "switch.turn_on",
+                    "target": {
+                      "entity_id": "switch.wohnzimmer_saros_20_dock_staubentleerung"
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "button",
+                  "name": "Mopp waschen",
+                  "icon": "mdi:washing-machine",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "switch.turn_on",
+                    "target": {
+                      "entity_id": "switch.wohnzimmer_saros_20_dock_moppwasche"
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "button",
+                  "name": "Mopp trocknen",
+                  "icon": "mdi:tumble-dryer",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "switch.turn_on",
+                    "target": {
+                      "entity_id": "switch.wohnzimmer_saros_20_dock_mopp_trocknung"
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 4,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.wohnzimmer_saros_20_dock_frischwassertank",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Frischwasser leer"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.wohnzimmer_saros_20_dock_schmutzwassertank",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Schmutzwasser voll"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.wohnzimmer_saros_20_dock_reinigungsflussigkeit",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Reinigungsmittel leer"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.wohnzimmer_saros_20_wasserknappheit",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Wasserknappheit"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_dock_verbleibende_zeit_zum_trocknen_des_mopps",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Mopp trocknet noch"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.wohnzimmer_saros_20_mopp_angebracht",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Mopp angebracht"
+                },
+                {
+                  "type": "heading",
+                  "heading": "Wartung",
+                  "heading_style": "subtitle",
+                  "icon": "mdi:wrench"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_verbleibende_zeit_der_hauptburste",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Hauptbürste"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_verbleibende_zeit_der_seitenburste",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Seitenbürste"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_verbleibende_filterzeit",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Filter"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_verbleibende_sensorzeit",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Sensoren reinigen"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_dock_schmutzfanger_verbleibend",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "name": "Station-Sieb"
+                },
+                {
+                  "type": "markdown",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "content": "Negativ = überfällig. Nach dem Wechseln in der Roborock-App zurücksetzen."
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 2,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Karten & Verlauf",
+                  "heading_style": "title",
+                  "icon": "mdi:map"
+                },
+                {
+                  "type": "picture-entity",
+                  "entity": "image.wohnzimmer_saros_20_map_0",
+                  "name": "Erdgeschoss",
+                  "show_state": false,
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "picture-entity",
+                  "entity": "image.wohnzimmer_saros_20_map_1",
+                  "name": "1. Stock",
+                  "show_state": false,
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Status (48 h)",
+                  "hours_to_show": 48,
+                  "entities": [
+                    {
+                      "entity": "sensor.wohnzimmer_saros_20_status",
+                      "name": "Status"
+                    },
+                    {
+                      "entity": "sensor.wohnzimmer_saros_20_aktueller_raum",
+                      "name": "Raum"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Akku (48 h)",
+                  "hours_to_show": 48,
+                  "entities": [
+                    {
+                      "entity": "sensor.wohnzimmer_saros_20_batterie",
+                      "name": "Akku"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "statistics-graph",
+                  "title": "Reinigungen pro Tag (30 Tage)",
+                  "chart_type": "bar",
+                  "period": "day",
+                  "days_to_show": 30,
+                  "stat_types": [
+                    "change"
+                  ],
+                  "entities": [
+                    {
+                      "entity": "sensor.wohnzimmer_saros_20_gesamtzahl_reinigungen",
+                      "name": "Reinigungen"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_gesamtzahl_reinigungen",
+                  "grid_options": {
+                    "columns": 3
+                  },
+                  "name": "Reinigungen gesamt"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_gesamter_reinigungsbereich",
+                  "grid_options": {
+                    "columns": 3
+                  },
+                  "name": "Fläche gesamt"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_gesamtreinigungszeit",
+                  "grid_options": {
+                    "columns": 3
+                  },
+                  "name": "Zeit gesamt"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_saros_20_letztes_reinigungsende",
+                  "grid_options": {
+                    "columns": 3
+                  },
+                  "name": "Zuletzt fertig"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Messdaten",
+          "path": "messdaten",
+          "icon": "mdi:chart-line",
+          "type": "panel",
+          "cards": [
+            {
+              "type": "iframe",
+              "url": "http://192.168.178.140:3000/d/messdaten/messdaten?kiosk=1&refresh=1m",
+              "aspect_ratio": "100%"
+            }
+          ]
+        },
+        {
+          "title": "Batterien",
+          "path": "batterien",
+          "icon": "mdi:battery-60",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Sensoren",
+                  "heading_style": "title",
+                  "icon": "mdi:battery"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.bad_batterie",
+                  "name": "Klima Bad",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.lukas_bett_batterie",
+                  "name": "Klima Lukas Bett",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.lukas_wohnzimmer_batterie",
+                  "name": "Klima Lukas Wohnzimmer",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.elternschlafzimmer_batterie",
+                  "name": "Klima Elternschlafzimmer",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.wohnzimmer_batterie",
+                  "name": "Klima Wohnzimmer",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.gang_bewegungsmelder_batterie",
+                  "name": "Bewegungsmelder Gang",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.treppenhaus_bewegungsmelder_batterie",
+                  "name": "Bewegungsmelder Treppenhaus",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.hue_dimmer_wohnzimmer_batterie",
+                  "name": "Hue Dimmer",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Handys & Tablets",
+                  "heading_style": "title",
+                  "icon": "mdi:cellphone"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.iphone_lukas_battery_level",
+                  "name": "iPhone Lukas",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.ipad_lukas_battery_level",
+                  "name": "iPad Lukas",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.handy_jonas_battery_level",
+                  "name": "Handy Jonas",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.tablet_battery_level",
+                  "name": "Tablet",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "System",
+          "path": "system",
+          "icon": "mdi:server",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Automationen",
+                  "heading_style": "title",
+                  "icon": "mdi:robot"
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.lukas_zimmer_aus_wenn_lukas_weg_ist",
+                  "name": "Zimmer aus, wenn ich weg bin",
+                  "icon": "mdi:home-export-outline",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.lukas_zimmer_zu_warm_klimaanlage_vorschlagen",
+                  "name": "Zu warm → Kühlen vorschlagen",
+                  "icon": "mdi:thermometer-high",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.lukas_zimmer_zu_kalt_heizen_vorschlagen",
+                  "name": "Zu kalt → Heizen vorschlagen",
+                  "icon": "mdi:thermometer-low",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.wetter_unwetterwarnung_fur_regenstauf",
+                  "name": "Unwetterwarnung",
+                  "icon": "mdi:weather-lightning",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.technik_homeserver_lauft_auf_akku",
+                  "name": "Homeserver auf Akku",
+                  "icon": "mdi:battery-alert",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.technik_toner_fast_leer",
+                  "name": "Toner fast leer",
+                  "icon": "mdi:printer-alert",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.technik_uberlast_am_stromzahler",
+                  "name": "Überlast Stromzähler",
+                  "icon": "mdi:flash-alert",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.mull_erinnerung_am_vorabend",
+                  "name": "Müll-Erinnerung",
+                  "icon": "mdi:trash-can",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.geburtstag_erinnerung_am_morgen",
+                  "name": "Geburtstags-Erinnerung",
+                  "icon": "mdi:cake-variant",
+                  "grid_options": {
+                    "columns": 6
+                  },
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "heading",
+                  "heading": "Schwellen Klimaanlage",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.klima_hitze_schwelle",
+                  "name": "Hinweis ab (warm)",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "buttons"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.klima_kaelte_schwelle",
+                  "name": "Hinweis ab (kalt)",
+                  "features": [
+                    {
+                      "type": "numeric-input",
+                      "style": "buttons"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Homeserver (MacBook)",
+                  "heading_style": "title",
+                  "icon": "mdi:server"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.homeserver_leistung",
+                  "name": "Leistung"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.homeserver_energie",
+                  "name": "Verbrauch gesamt"
+                },
+                {
+                  "type": "custom:mini-graph-card",
+                  "name": "Leistung (24 h)",
+                  "hours_to_show": 24,
+                  "points_per_hour": 4,
+                  "line_width": 2,
+                  "smoothing": true,
+                  "animate": true,
+                  "show": {
+                    "legend": false,
+                    "fill": "fade",
+                    "labels": true,
+                    "icon": false
+                  },
+                  "entities": [
+                    {
+                      "entity": "sensor.homeserver_leistung",
+                      "name": "Homeserver"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Backup",
+                  "heading_style": "title",
+                  "icon": "mdi:backup-restore"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.backup_last_successful_automatic_backup",
+                  "name": "Letztes Backup"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.backup_next_scheduled_automatic_backup",
+                  "name": "Nächstes Backup"
+                },
+                {
+                  "type": "heading",
+                  "heading": "Updates",
+                  "heading_style": "title",
+                  "icon": "mdi:update"
+                },
+                {
+                  "type": "entity-filter",
+                  "entities": [
+                    "update.mini_graph_card_update",
+                    "update.shelly1minig3_54320468ef44_firmware",
+                    "update.shelly1minig3_dcda0ce664ac_firmware",
+                    "update.shellyhtg3_8cbfeaa51b3c_firmware",
+                    "update.shellyplusplugs_e465b8b0ef94_firmware",
+                    "update.simon42_dashboard_strategy_update",
+                    "update.tz3000_rdhukkmi_ts0201_firmware",
+                    "update.tz3000_rdhukkmi_ts0201_firmware_2",
+                    "update.zbeacon_ts0201_firmware",
+                    "update.zbeacon_ts0201_firmware_2"
+                  ],
+                  "state_filter": [
+                    "on"
+                  ],
+                  "card": {
+                    "type": "entities",
+                    "title": "Verfügbare Updates"
+                  },
+                  "show_empty": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,84 @@
+# Müllabfuhr: Termine stehen im lokalen Kalender calendar.mullabfuhr
+# (gefüllt mit tools/muellkalender.py aus dem AWIDO-Kalender des Landkreises):
+# Restmüll, Papiertonne, Gelbe Tonne (ganztägig) und Umweltmobil (mit Uhrzeit und Ort).
+
+template:
+  # Nächste Tonnen-Abholung als Sensor (für Dashboard und Wohnzimmer-Display).
+  # Das Umweltmobil zählt hier nicht mit.
+  - trigger:
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: "/30"
+      # neu eingetragene Termine sofort übernehmen (nur create_event: get_events unten
+      # würde sonst den Sensor selbst wieder auslösen)
+      - trigger: event
+        event_type: call_service
+        event_data:
+          domain: calendar
+          service: create_event
+    action:
+      - action: calendar.get_events
+        target:
+          entity_id: calendar.mullabfuhr
+        data:
+          duration:
+            days: 60
+        response_variable: termine
+      - variables:
+          tonnen: >
+            {{ termine['calendar.mullabfuhr'].events
+               | rejectattr('summary', 'search', 'Umweltmobil')
+               | sort(attribute='start') | list }}
+    sensor:
+      - name: Nächste Müllabfuhr
+        unique_id: naechste_muellabfuhr
+        icon: mdi:trash-can
+        # Zustand: z. B. "Restmüll" (bei mehreren am selben Tag: "Restmüll, Papiertonne")
+        state: >
+          {% if tonnen %}{{ tonnen | selectattr('start', 'eq', tonnen[0].start) | map(attribute='summary') | join(', ') }}{% else %}keine{% endif %}
+        attributes:
+          datum: "{{ tonnen[0].start if tonnen else none }}"
+          in_tagen: "{{ ((as_datetime(tonnen[0].start).date() - now().date()).days) if tonnen else none }}"
+          text: >
+            {% if tonnen %}
+              {% set tage = (as_datetime(tonnen[0].start).date() - now().date()).days %}
+              {% set wann = 'heute' if tage == 0 else 'morgen' if tage == 1 else 'in ' ~ tage ~ ' Tagen' %}
+              {{ tonnen | selectattr('start', 'eq', tonnen[0].start) | map(attribute='summary') | join(' + ') }} {{ wann }}
+            {% else %}keine Termine{% endif %}
+
+automation:
+  - id: muell_erinnerung_vorabend
+    alias: Müll – Erinnerung am Vorabend
+    description: >
+      Jeden Abend um 18 Uhr: Steht morgen etwas im Müllkalender, kommt eine Nachricht
+      aufs iPhone (Tonnen rausstellen bzw. Umweltmobil mit Uhrzeit und Ort).
+    triggers:
+      - trigger: time
+        at: "18:00:00"
+    actions:
+      - action: calendar.get_events
+        target:
+          entity_id: calendar.mullabfuhr
+        data:
+          start_date_time: "{{ (today_at() + timedelta(days=1)).isoformat() }}"
+          end_date_time: "{{ (today_at() + timedelta(days=2)).isoformat() }}"
+        response_variable: morgen
+      - variables:
+          events: "{{ morgen['calendar.mullabfuhr'].events | sort(attribute='start') | list }}"
+          tonnen: "{{ events | rejectattr('summary', 'search', 'Umweltmobil') | map(attribute='summary') | list }}"
+          mobil: "{{ events | selectattr('summary', 'search', 'Umweltmobil') | list }}"
+      - condition: template
+        value_template: "{{ events | count > 0 }}"
+      - action: notify.mobile_app_iphone_lukas
+        data:
+          title: "🗑️ Morgen Müllabfuhr"
+          message: >
+            {% if tonnen %}{{ tonnen | join(' + ') }} rausstellen.{% endif %}
+            {% if mobil %}
+            Umweltmobil (Altöl, Farben, Batterien …):
+            {% for e in mobil %}
+            • {{ as_datetime(e.start).strftime('%H:%M') }}–{{ as_datetime(e.end).strftime('%H:%M') }} {{ e.location }}
+            {% endfor %}
+            {% endif %}
+    mode: single

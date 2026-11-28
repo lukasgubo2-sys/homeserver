@@ -1,0 +1,162 @@
+# Balkonkraftwerk (≤ 800 W, hängt am Hauszähler, speist auf Phase A ein) und Waschmaschine.
+#
+# Balkonkraftwerk: Nedis-Steckdose (Tuya-Cloud, Integration "Tuya", Benutzercode der Nedis-App), in der
+# Tuya-App heißt sie "Solar". Sie misst die Erzeugung (Leistung immer positiv). Entitäten:
+# sensor.balkonkraftwerk_leistung / _spannung / _stromstaerke, switch.balkonkraftwerk (schaltet das
+# Balkonkraftwerk ab!). Der Zähler der Steckdose (sensor.balkonkraftwerk_energie_steckdose) zählt nicht
+# zuverlässig, deshalb wird die Erzeugung hier selbst aus der Leistung berechnet.
+# Bis 15.11.2026 hießen diese Entitäten irrtümlich waschmaschine_* (Verlauf wurde mit umbenannt).
+#
+# Waschmaschine: Shelly Plus Plug S (192.168.178.96, Integration "Shelly"): switch.waschmaschine,
+# sensor.waschmaschine_leistung / _energie (eigener, zuverlässiger Zähler).
+
+sensor:
+  - platform: integration
+    source: sensor.balkonkraftwerk_leistung
+    name: Balkonkraftwerk Erzeugung
+    unique_id: waschmaschine_energie
+    unit_prefix: k
+    round: 3
+    method: left
+    # Nachts kommt 0 W ohne Änderung: trotzdem regelmäßig weiterrechnen
+    max_sub_interval:
+      minutes: 5
+
+# Erzeugung seit 0 Uhr (die Riemann-Summe oben zählt fortlaufend seit der Einrichtung)
+utility_meter:
+  balkonkraftwerk_heute:
+    name: Balkonkraftwerk heute
+    unique_id: balkonkraftwerk_heute
+    source: sensor.balkonkraftwerk_energie
+    cycle: daily
+
+script:
+  # Für Display und Dashboard: Einschalten immer, Ausschalten nur, wenn die Waschmaschine nicht wäscht
+  # (sonst bricht ein laufendes Programm ab).
+  waschmaschine_schalten:
+    alias: Waschmaschine ein/aus (sicher)
+    icon: mdi:washing-machine
+    mode: single
+    sequence:
+      - if:
+          - condition: state
+            entity_id: switch.waschmaschine
+            state: "on"
+        then:
+          - if:
+              - condition: numeric_state
+                entity_id: sensor.waschmaschine_leistung
+                above: 10
+            then:
+              - action: persistent_notification.create
+                data:
+                  notification_id: waschmaschine_laeuft
+                  title: Waschmaschine läuft
+                  message: >-
+                    Nicht ausgeschaltet: Die Waschmaschine zieht gerade
+                    {{ states('sensor.waschmaschine_leistung') | float(0) | round(0) | int }} W.
+              - stop: Waschmaschine läuft
+          - action: switch.turn_off
+            target:
+              entity_id: switch.waschmaschine
+        else:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.waschmaschine
+
+# Waschmaschine: Status aus der Leistung der Shelly (für das Wohnzimmer-Display, kein Handy-Hinweis).
+#   läuft  = über 15 W seit 2 min
+#   fertig = nach "läuft" 8 min unter 5 W (Standby ~1–2 W). Bleibt stehen, bis die Steckdose
+#            ausgeschaltet wird (z. B. Display → Haus → Waschmaschine), eine neue Wäsche startet
+#            oder 6 Stunden vergangen sind.
+#   bereit / aus = Steckdose an (nichts los) / aus
+# Schwellen nach der ersten aufgezeichneten Wäsche ggf. nachjustieren.
+template:
+  - triggers:
+      - trigger: numeric_state
+        entity_id: sensor.waschmaschine_leistung
+        above: 15
+        for: "00:02:00"
+        id: laeuft
+      - trigger: numeric_state
+        entity_id: sensor.waschmaschine_leistung
+        below: 5
+        for: "00:08:00"
+        id: ende
+      - trigger: state
+        entity_id: switch.waschmaschine
+        from: "on"
+        to: "off"
+        id: aus
+      - trigger: state
+        entity_id: switch.waschmaschine
+        from: "off"
+        to: "on"
+        id: an
+      - trigger: state
+        entity_id: sensor.waschmaschine_status
+        to: fertig
+        for: "06:00:00"
+        id: vergessen
+      - trigger: homeassistant
+        event: start
+        id: start
+      - trigger: event
+        event_type: event_template_reloaded
+        id: start
+    sensor:
+      - name: Waschmaschine Status
+        unique_id: waschmaschine_status
+        icon: >-
+          {{ {'läuft': 'mdi:washing-machine', 'fertig': 'mdi:tshirt-crew', 'aus': 'mdi:washing-machine-off'}.get(this.state, 'mdi:washing-machine') }}
+        state: >-
+          {%- set alt = this.state if this.state in ['aus', 'bereit', 'läuft', 'fertig'] else 'bereit' -%}
+          {%- if trigger.id == 'laeuft' -%} läuft
+          {%- elif trigger.id == 'ende' -%} {{ 'fertig' if alt == 'läuft' else alt }}
+          {%- elif trigger.id == 'aus' -%} aus
+          {%- elif trigger.id in ['an', 'vergessen'] -%} bereit
+          {%- elif is_state('switch.waschmaschine', 'off') -%} aus
+          {%- else -%} {{ alt }}
+          {%- endif -%}
+        attributes:
+          seit: "{{ now().isoformat() if trigger.id != 'start' else this.attributes.get('seit', now().isoformat()) }}"
+
+# Daten für die Display-Seite "waesche" (Kachel "Wäsche" auf der Seite Haus) und das Dashboard "Zuhause".
+# Ein Waschgang = sensor.waschmaschine_status wechselt auf "läuft" (Beginn ≈ 2 min vorher) bis "fertig" (Ende ≈ 8 min vorher).
+# Unterbrechungen unter 15 min zählen als derselbe Waschgang (z. B. Steckdose kurz aus und wieder an).
+# Waschgänge aus der HA-Datenbank (nur 10 Tage, purge_keep_days), Strom aus der Langzeitstatistik (30 Tage).
+# Spalten → Attribute (Listen mit Komma, ältester Tag zuerst): kwh/tage30 (30 Tage, leer = noch nicht gemessen),
+# laeufe/minuten/tage (10 Tage), letzte = "Di 24.11. 14:17;58" (Beginn;Minuten). Zustand = Waschgänge in 10 Tagen.
+sql:
+  - name: Display Waesche
+    unique_id: display_waesche
+    icon: mdi:washing-machine
+    column: anzahl
+    query: >-
+      WITH RECURSIVE
+      n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 29),
+      s AS (SELECT s.last_updated_ts AS ts, s.state AS st FROM states s JOIN states_meta m ON s.metadata_id = m.metadata_id
+            WHERE m.entity_id = 'sensor.waschmaschine_status' AND s.state IN ('aus', 'bereit', 'läuft', 'fertig')),
+      e AS (SELECT ts, st, LAG(st) OVER (ORDER BY ts) AS vor FROM s),
+      k AS (SELECT ts, st FROM e WHERE vor IS NULL OR st != vor),
+      l AS (SELECT ts, st, LEAD(ts) OVER (ORDER BY ts) AS ende, LEAD(st) OVER (ORDER BY ts) AS wie FROM k),
+      r AS (SELECT ts - 120 AS a, COALESCE(ende, CAST(strftime('%s', 'now') AS REAL)) - (CASE WHEN wie = 'fertig' THEN 480 ELSE 0 END) AS b
+            FROM l WHERE st = 'läuft'),
+      r2 AS (SELECT a, b, CASE WHEN a - LAG(b) OVER (ORDER BY a) < 900 THEN 0 ELSE 1 END AS neu FROM r),
+      r3 AS (SELECT a, b, SUM(neu) OVER (ORDER BY a) AS g FROM r2),
+      lauf AS (SELECT MIN(a) AS a, MAX(b) AS b, date(MIN(a), 'unixepoch', 'localtime') AS d FROM r3 GROUP BY g),
+      tag AS (SELECT i, date('now', 'localtime', '-' || i || ' days') AS d FROM n),
+      stat AS (SELECT date(start_ts, 'unixepoch', 'localtime') AS d, MAX(sum) AS z FROM statistics
+               WHERE metadata_id = (SELECT id FROM statistics_meta WHERE statistic_id = 'sensor.waschmaschine_energie') GROUP BY 1),
+      kwh AS (SELECT d, z - LAG(z) OVER (ORDER BY d) AS v FROM stat)
+      SELECT
+        (SELECT COUNT(*) FROM lauf WHERE d >= date('now', 'localtime', '-9 days')) AS anzahl,
+        (SELECT group_concat(CASE WHEN t.d < (SELECT MIN(d) FROM stat) THEN '' ELSE printf('%.2f', MAX(COALESCE(kwh.v, 0), 0)) END, ',')
+           FROM (SELECT * FROM tag ORDER BY i DESC) t LEFT JOIN kwh ON kwh.d = t.d) AS kwh,
+        (SELECT group_concat(CAST(strftime('%d', d) AS INTEGER), ',') FROM (SELECT d FROM tag ORDER BY i DESC)) AS tage30,
+        (SELECT group_concat(c, ',') FROM (SELECT t.i, (SELECT COUNT(*) FROM lauf WHERE lauf.d = t.d) AS c FROM tag t WHERE t.i < 10 ORDER BY t.i DESC)) AS laeufe,
+        (SELECT group_concat(m, ',') FROM (SELECT t.i, (SELECT CAST(COALESCE(SUM(b - a), 0) / 60 AS INTEGER) FROM lauf WHERE lauf.d = t.d) AS m FROM tag t WHERE t.i < 10 ORDER BY t.i DESC)) AS minuten,
+        (SELECT group_concat(substr('SoMoDiMiDoFrSa', 1 + 2 * CAST(strftime('%w', d) AS INTEGER), 2) || ' ' || CAST(strftime('%d', d) AS INTEGER) || '.', ',') FROM (SELECT d FROM tag WHERE i < 10 ORDER BY i DESC)) AS tage,
+        (SELECT substr('SoMoDiMiDoFrSa', 1 + 2 * CAST(strftime('%w', a, 'unixepoch', 'localtime') AS INTEGER), 2)
+                || strftime(' %d.%m. %H:%M', a, 'unixepoch', 'localtime') || ';' || CAST((b - a) / 60 AS INTEGER)
+           FROM lauf ORDER BY a DESC LIMIT 1) AS letzte

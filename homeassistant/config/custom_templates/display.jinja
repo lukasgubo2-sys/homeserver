@@ -1,0 +1,78 @@
+{#- Hilfsmakros für die Daten des Wohnzimmer-Displays (display_musik.yaml, display_kalender.yaml).
+    Einbinden mit: {% from 'display.jinja' import musik_player %} -#}
+
+{#- Aktiver Music-Assistant-Player: der am Display gewählte (input_text.display_musik_player),
+    sonst der erste erreichbare. -#}
+{% macro musik_player() -%}
+{%- set alle = integration_entities('music_assistant') | select('match', 'media_player[.]') | list -%}
+{%- set da = alle | reject('is_state', 'unavailable') | list -%}
+{%- set wahl = states('input_text.display_musik_player') -%}
+{#- states(wahl) direkt abfragen: so beobachtet HA den Lautsprecher und rechnet neu, sobald er nach
+    einem Neustart von Music Assistant wieder da ist (integration_entities allein wird nicht beobachtet) -#}
+{%- set wahl_da = wahl is match('media_player[.]') and states(wahl) not in ['unknown'] -%}
+{{- wahl if (wahl in alle or wahl_da) else (da | first | default(alle | first | default(''))) -}}
+{%- endmacro %}
+
+{#- Cover-Adresse, die das Display direkt laden kann: HA-Proxy-Pfade bekommen die Server-Adresse,
+    Spotify-Cover in 300 px (statt 640 px) und per http (spart dem Display die Verschlüsselung). -#}
+{% macro cover_url(p) -%}
+{%- set b = state_attr(p, 'entity_picture') or '' -%}
+{%- if b.startswith('/') %}{% set b = 'http://192.168.178.140:8123' ~ b %}{% endif -%}
+{{- b | replace('https://i.scdn.co/', 'http://i.scdn.co/') | replace('ab67616d0000b273', 'ab67616d00001e02') -}}
+{%- endmacro %}
+
+{#- Kategorie eines Kalenders (Farbe/Symbol auf dem Display) -#}
+{% macro kategorie(kal) -%}
+{{- {'calendar.mullabfuhr': 'm', 'calendar.geburtstage': 'g', 'calendar.sport': 's', 'calendar.formel_1': 'f',
+     'calendar.motogp': 'r', 'calendar.fc_bayern': 'b', 'calendar.feiertage': 'h'}.get(kal, 'k') -}}
+{%- endmacro %}
+
+{#- Soll der Termin auf dem Display erscheinen? (F1-Trainings/Testfahrten und MotoGP-Q1 sind zu viel) -#}
+{% macro zeigen(t, kat) -%}
+{{- 'nein' if (kat == 'f' and ('Practice' in t or 'TESTING' in t)) or (kat == 'r' and 'Qualifying 1' in t) else 'ja' -}}
+{%- endmacro %}
+
+{#- Kurzer deutscher Titel. Geburtstage: "Mama (1972)" -> "Mama wird 55" (Jahr = Jahr des Termins). -#}
+{% macro titel_kurz(t, kat, jahr) -%}
+{%- set t = t | regex_replace('^[^A-Za-z0-9ÄÖÜäöü(]+', '') | replace(' (TBC)', '') | trim -%}
+{%- if kat == 'f' and 'FORMULA 1' in t -%}
+  {%- set orte = [['HUNGARIAN', 'Ungarn'], ['CANADA', 'Kanada'], ['ABU DHABI', 'Abu Dhabi'], ['MÉXICO', 'Mexiko'],
+       ['BAHRAIN', 'Bahrain'], ['MIAMI', 'Miami'], ['CHINESE', 'China'], ['SÃO PAULO', 'Brasilien'],
+       ['LAS VEGAS', 'Las Vegas'], ['ESPAÑA', 'Spanien'], ['MADRID', 'Madrid'], ['JAPANESE', 'Japan'], ['MONACO', 'Monaco'],
+       ['AUSTRALIAN', 'Australien'], ['BELGIAN', 'Belgien'], ['PORTUGAL', 'Portugal'], ['TURKISH', 'Türkei'],
+       ['UNITED STATES', 'USA'], ['ITALIA', 'Italien'], ['AUSTRIAN', 'Österreich'], ['AZERBAIJAN', 'Aserbaidschan'],
+       ['SINGAPORE GRAND', 'Singapur'], ['SAUDI', 'Saudi-Arabien'], ['BRITISH', 'Großbritannien'],
+       ['DUTCH', 'Niederlande'], ['EMILIA', 'Imola'], ['QATAR GRAND', 'Katar']] -%}
+  {%- set ns = namespace(ort='GP') -%}
+  {%- for o in orte %}{% if ns.ort == 'GP' and o[0] in t %}{% set ns.ort = o[1] %}{% endif %}{% endfor -%}
+  {%- set s = t.split(' - ')[-1] -%}
+  {%- set s = {'Race': 'Rennen', 'Sprint Race': 'Sprint', 'Sprint Qualification': 'Sprint-Quali'}.get(s, s) -%}
+  F1 {{ ns.ort }} · {{ s }}
+{%- elif kat == 'r' -%}
+  {%- if ' Qualifying' in t %}{{ t.split(' Qualifying')[0] }} · Qualifying
+  {%- elif t.endswith(' Sprint') %}{{ t[:-7] }} · Sprint
+  {%- else %}{{ t }} · Rennen{% endif -%}
+{%- elif kat == 'b' -%}
+  {{- t | replace('Bayern München', 'Bayern') | replace(' - ', ' – ') | replace(' [CL]', ' (CL)') | replace(' [DFB]', ' (Pokal)') -}}
+{%- elif kat == 's' -%}
+  {#- Wettbewerb in Klammern weglassen, sonst passt der Titel nicht in eine Zeile -#}
+  {{- t | replace(' (Nations League)', '') -}}
+{%- elif kat == 'g' and t is search('\(\d{4}\)') -%}
+  {{- t | regex_replace('\s*\(\d{4}\)', '') }} wird {{ jahr - (t | regex_findall_index('\((\d{4})\)') | int) -}}
+{%- else -%}
+  {{- t -}}
+{%- endif -%}
+{%- endmacro %}
+
+{#- "Heute" / "Morgen" / "Fr 20.11." für ein Datum (YYYY-MM-DD...) -#}
+{% macro tag_text(d) -%}
+{%- set tag = strptime(d[:10], '%Y-%m-%d').date() -%}
+{%- set diff = (tag - now().date()).days -%}
+{{- 'Heute' if diff == 0 else 'Morgen' if diff == 1 else ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][tag.weekday()] ~ ' ' ~ tag.strftime('%d.%m.') -}}
+{%- endmacro %}
+
+{#- "in 3 Tagen" / "morgen" / "heute" -#}
+{% macro in_tagen(d) -%}
+{%- set diff = (strptime(d[:10], '%Y-%m-%d').date() - now().date()).days -%}
+{{- 'heute' if diff <= 0 else 'morgen' if diff == 1 else 'in ' ~ diff ~ ' Tagen' -}}
+{%- endmacro %}

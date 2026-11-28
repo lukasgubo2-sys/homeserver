@@ -1,0 +1,36 @@
+# Klimaanlage in Lukas' Zimmer (Bosch Climate 3000i, Integration "Bosch HomeCom", climate.klimaanlage_lukas)
+# für das Wohnzimmer-Display: alle Werte in einem Sensor, dazu ein Ein/Aus-Skript.
+
+template:
+  - sensor:
+      - name: Display Klimaanlage
+        unique_id: display_klimaanlage
+        icon: mdi:air-conditioner
+        state: "{{ states('climate.klimaanlage_lukas') }}"
+        attributes:
+          # "Modus;Soll;Ist;Lüfter;Schwenken;Eco;Boost;Schlaf;Verbindung"
+          # Modus: off/cool/heat/auto/dry/fan_only (unavailable = weg), Ist mit Komma, Schalter 1/0
+          daten: >-
+            {%- set c = 'climate.klimaanlage_lukas' -%}
+            {%- set ist = state_attr(c, 'current_temperature') -%}
+            {{ states(c) }};{{ state_attr(c, 'temperature') | int(0) }};{{ ('%.1f' | format(ist)) | replace('.', ',') if is_number(ist) else '' }};{{ state_attr(c, 'fan_mode') or '' }};{{ state_attr(c, 'swing_mode') or 'off' }};
+            {{- 1 if is_state('switch.klimaanlage_lukas_eco', 'on') else 0 }};{{ 1 if is_state('switch.klimaanlage_lukas_boost', 'on') else 0 }};{{ 1 if is_state('switch.klimaanlage_lukas_schlafmodus', 'on') else 0 }};{{ 1 if is_state('binary_sensor.klimaanlage_lukas_verbindung', 'on') else 0 }}
+
+script:
+  klimaanlage_ein_aus:
+    alias: Klimaanlage Lukas ein/aus
+    icon: mdi:power
+    mode: queued
+    sequence:
+      - if:
+          - condition: state
+            entity_id: climate.klimaanlage_lukas
+            state: "off"
+        then:
+          - action: climate.turn_on
+            target:
+              entity_id: climate.klimaanlage_lukas
+        else:
+          - action: climate.turn_off
+            target:
+              entity_id: climate.klimaanlage_lukas

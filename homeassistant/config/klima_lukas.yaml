@@ -1,0 +1,240 @@
+# Klimaanlage in Lukas' Zimmer automatisch heizen (Heizsaison).
+#
+# Idee: Geregelt wird nach dem Zigbee-Sensor im Zimmer (sensor.lukas_wohnzimmer_temperatur), nicht nach
+# dem Fühler im Innengerät. Der sitzt oben in der warmen Luft und zeigt beim Heizen 2–5 °C zu viel
+# (z. B. Gerät 22,5 °C, Zimmer 17,8 °C). Deshalb stellt die Automatik den Sollwert am Gerät höher
+# ("Ausgleich"), und zwar umso höher, je weiter das Zimmer unter dem Ziel liegt.
+#
+# Drei Ziele: Tag (Lukas zuhause), Nacht (Schlafenszeit), Unterwegs (Lukas 20 min weg).
+# Nachts und unterwegs geht die Anlage aus und springt nur an, wenn das Zimmer unter das
+# jeweilige Ziel fällt (kein komplettes Auskühlen auf 15 °C, aber kein unnötiges Heizen).
+#
+# Wird die Klimaanlage von Hand bedient (App, Fernbedienung, Display, Handy-Hinweis), pausiert die
+# Automatik 3 Stunden. Kühlen/Entfeuchten (Sommer) fasst die Automatik nie an.
+
+input_boolean:
+  klima_lukas_automatik:
+    name: Klimaanlage Lukas – Automatik
+    icon: mdi:thermostat-auto
+
+input_number:
+  klima_lukas_ziel_tag:
+    name: Klima Lukas – Ziel Tag
+    icon: mdi:sofa
+    min: 17
+    max: 24
+    step: 0.5
+    unit_of_measurement: "°C"
+  klima_lukas_ziel_nacht:
+    name: Klima Lukas – Ziel Nacht
+    icon: mdi:bed
+    min: 14
+    max: 21
+    step: 0.5
+    unit_of_measurement: "°C"
+  klima_lukas_ziel_weg:
+    name: Klima Lukas – Ziel unterwegs
+    icon: mdi:home-export-outline
+    min: 12
+    max: 20
+    step: 0.5
+    unit_of_measurement: "°C"
+  klima_lukas_ausgleich:
+    name: Klima Lukas – Ausgleich Gerätefühler
+    icon: mdi:thermometer-plus
+    min: 0
+    max: 5
+    step: 0.5
+    unit_of_measurement: "K"
+
+input_datetime:
+  klima_lukas_nacht_ab:
+    name: Klima Lukas – Nacht ab
+    has_date: false
+    has_time: true
+  klima_lukas_tag_ab:
+    name: Klima Lukas – Tag ab (Aufstehen)
+    has_date: false
+    has_time: true
+  klima_lukas_pause_bis:
+    name: Klima Lukas – Automatik pausiert bis
+    has_date: true
+    has_time: true
+  klima_lukas_befehl_zeit:
+    name: Klima Lukas – letzter Befehl
+    has_date: true
+    has_time: true
+
+input_text:
+  klima_lukas_befehl:
+    name: Klima Lukas – letzter Befehl (Modus;Soll)
+    max: 30
+
+template:
+  - binary_sensor:
+      # Lukas ist weg, wenn sein iPhone 20 min nicht im WLAN ist (FRITZ!Box, device_tracker.iphone_2)
+      # oder die Person nicht zuhause ist. Kurze WLAN-Aussetzer (3–4 min) fängt die Verzögerung ab.
+      - name: Lukas unterwegs
+        unique_id: lukas_unterwegs
+        icon: mdi:walk
+        delay_on: "00:20:00"
+        state: >-
+          {{ not is_state('person.lukas', 'home')
+             or is_state('device_tracker.iphone_2', 'not_home') }}
+  - sensor:
+      - name: Klima Lukas Modus
+        unique_id: klima_lukas_modus
+        icon: mdi:home-thermometer
+        state: >-
+          {%- set ab = states('input_datetime.klima_lukas_nacht_ab') -%}
+          {%- set bis = states('input_datetime.klima_lukas_tag_ab') -%}
+          {%- set jetzt = now().strftime('%H:%M:%S') -%}
+          {%- set nacht = (jetzt >= ab or jetzt < bis) if ab > bis else (ab <= jetzt < bis) -%}
+          {%- if is_state('binary_sensor.lukas_unterwegs', 'on') -%} unterwegs
+          {%- elif nacht -%} nacht
+          {%- else -%} tag
+          {%- endif -%}
+        attributes:
+          ziel: >-
+            {{ states('input_number.klima_lukas_ziel_' ~ {'tag': 'tag', 'nacht': 'nacht', 'unterwegs': 'weg'}.get(this.state, 'tag')) | float(20) }}
+
+automation:
+  - id: klima_lukas_regeln
+    alias: Klima Lukas – Automatik regeln
+    description: >-
+      Alle 5 Minuten (und bei Moduswechsel): Klimaanlage nach dem Zimmersensor ein-/ausschalten und
+      den Sollwert am Gerät so setzen, dass das Zimmer das Ziel erreicht.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+      - trigger: state
+        entity_id:
+          - sensor.klima_lukas_modus
+          - input_number.klima_lukas_ziel_tag
+          - input_number.klima_lukas_ziel_nacht
+          - input_number.klima_lukas_ziel_weg
+          - input_number.klima_lukas_ausgleich
+        id: wechsel
+      - trigger: state
+        entity_id: input_boolean.klima_lukas_automatik
+        to: "on"
+        id: wechsel
+    conditions:
+      - condition: state
+        entity_id: input_boolean.klima_lukas_automatik
+        state: "on"
+      - condition: state
+        entity_id: climate.klimaanlage_lukas
+        state: ["off", "heat"]
+      - "{{ is_number(states('sensor.lukas_wohnzimmer_temperatur')) }}"
+      # Pause nach Handbedienung – ein Moduswechsel (z. B. Lukas geht, Nacht beginnt) hebt sie auf
+      - "{{ trigger.id == 'wechsel' or now().timestamp() >= state_attr('input_datetime.klima_lukas_pause_bis', 'timestamp') | float(0) }}"
+    variables:
+      modus: "{{ states('sensor.klima_lukas_modus') }}"
+      t: "{{ states('sensor.lukas_wohnzimmer_temperatur') | float }}"
+      ziel: "{{ state_attr('sensor.klima_lukas_modus', 'ziel') | float(20) }}"
+      an: "{{ is_state('climate.klimaanlage_lukas', 'heat') }}"
+      soll_ist: "{{ state_attr('climate.klimaanlage_lukas', 'temperature') | int(0) }}"
+      # Sollwert am Gerät: Ziel + Ausgleich für den Gerätefühler + Nachschlag je Grad Abstand (max. 3)
+      soll: >-
+        {%- set fehler = [[ziel - t, -2] | max, 3] | min -%}
+        {{ [[(ziel + states('input_number.klima_lukas_ausgleich') | float(2) + fehler) | round(0) | int, 16] | max, 26] | min }}
+      einschalten: "{{ not an and t <= ziel - 0.3 }}"
+      ausschalten: "{{ an and t >= ziel + 0.6 }}"
+      nachstellen: "{{ an and not ausschalten and soll != soll_ist }}"
+    actions:
+      - if: "{{ trigger.id == 'wechsel' }}"
+        then:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.klima_lukas_pause_bis
+            data:
+              timestamp: "{{ now().timestamp() | int }}"
+      - choose:
+          - conditions: "{{ einschalten }}"
+            sequence:
+              - &merken
+                action: input_text.set_value
+                target:
+                  entity_id: input_text.klima_lukas_befehl
+                data:
+                  value: "{{ 'off' if ausschalten else 'heat;' ~ soll }}"
+              - &zeit
+                action: input_datetime.set_datetime
+                target:
+                  entity_id: input_datetime.klima_lukas_befehl_zeit
+                data:
+                  timestamp: "{{ now().timestamp() | int }}"
+              - action: climate.set_hvac_mode
+                target:
+                  entity_id: climate.klimaanlage_lukas
+                data:
+                  hvac_mode: heat
+              - delay: 5
+              - action: climate.set_temperature
+                target:
+                  entity_id: climate.klimaanlage_lukas
+                data:
+                  temperature: "{{ soll }}"
+              - delay: 3
+              - action: climate.set_fan_mode
+                target:
+                  entity_id: climate.klimaanlage_lukas
+                data:
+                  fan_mode: "{{ 'quiet' if modus == 'nacht' else 'auto' }}"
+          - conditions: "{{ ausschalten }}"
+            sequence:
+              - *merken
+              - *zeit
+              - action: climate.turn_off
+                target:
+                  entity_id: climate.klimaanlage_lukas
+          - conditions: "{{ nachstellen }}"
+            sequence:
+              - *merken
+              - *zeit
+              - action: climate.set_temperature
+                target:
+                  entity_id: climate.klimaanlage_lukas
+                data:
+                  temperature: "{{ soll }}"
+
+  - id: klima_lukas_handbedienung
+    alias: Klima Lukas – Handbedienung erkennen (Automatik 3 h Pause)
+    description: >-
+      Weicht die Klimaanlage von dem ab, was die Automatik zuletzt eingestellt hat (App, Fernbedienung,
+      Display, Handy-Hinweis), pausiert die Automatik 3 Stunden.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: climate.klimaanlage_lukas
+        not_from: ["unavailable", "unknown"]
+        not_to: ["unavailable", "unknown"]
+      - trigger: state
+        entity_id: climate.klimaanlage_lukas
+        attribute: temperature
+    conditions:
+      - condition: state
+        entity_id: input_boolean.klima_lukas_automatik
+        state: "on"
+      # Rückmeldungen auf eigene Befehle abwarten
+      - "{{ now().timestamp() - state_attr('input_datetime.klima_lukas_befehl_zeit', 'timestamp') | float(0) > 180 }}"
+      - >-
+        {%- set c = 'climate.klimaanlage_lukas' -%}
+        {%- set ist = 'off' if is_state(c, 'off') else states(c) ~ ';' ~ (state_attr(c, 'temperature') | int(0)) -%}
+        {{ ist != states('input_text.klima_lukas_befehl') }}
+    actions:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.klima_lukas_pause_bis
+        data:
+          timestamp: "{{ (now() + timedelta(hours=3)).timestamp() | int }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.klima_lukas_befehl
+        data:
+          value: >-
+            {%- set c = 'climate.klimaanlage_lukas' -%}
+            {{ 'off' if is_state(c, 'off') else states(c) ~ ';' ~ (state_attr(c, 'temperature') | int(0)) }}

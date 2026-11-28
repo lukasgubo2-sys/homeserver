@@ -1,0 +1,66 @@
+# Seite "Haus" auf dem Wohnzimmer-Display und die Kachel "Hinweise" der Startseite:
+# Internet (FRITZ!Box), Drucker, Server, wer ist zuhause, Wetterwarnung, Hinweise.
+
+template:
+  - sensor:
+      - name: Display Haus
+        unique_id: display_haus
+        icon: mdi:home-analytics
+        state: "{{ 'ok' if is_state('binary_sensor.fritzbox_verbindung', 'on') else 'offline' }}"
+        attributes:
+          # "↓ 4,3 Mbit/s · ↑ 0,2 Mbit/s" (FRITZ!Box meldet kB/s)
+          internet: >-
+            {% set d = states('sensor.fritzbox_download_durchsatz') | float(0) * 8 / 1000 %}
+            {% set u = states('sensor.fritzbox_upload_durchsatz') | float(0) * 8 / 1000 %}
+            {{ ('↓ %.1f · ↑ %.1f Mbit/s' | format(d, u)) | replace('.', ',') }}
+          internet_info: >-
+            {{ 'Verbunden' if is_state('binary_sensor.fritzbox_verbindung', 'on') else 'Keine Verbindung!' }} · Router {{ states('sensor.fritzbox_cpu_temperatur') }} °C · Werbung {{ states('sensor.adguard_home_anteil_blockierter_dns_abfragen') | float(0) | round(0) | int }} % geblockt
+          internet_ok: "{{ 'ja' if is_state('binary_sensor.fritzbox_verbindung', 'on') else 'nein' }}"
+          # Toner in Prozent: Cyan, Magenta, Gelb, Schwarz
+          toner: >-
+            {{ states('sensor.drucker_toner_cyan') | int(-1) }};{{ states('sensor.drucker_toner_magenta') | int(-1) }};{{ states('sensor.drucker_toner_gelb') | int(-1) }};{{ states('sensor.drucker_toner_schwarz') | int(-1) }}
+          drucker: >-
+            {{ {'idle': 'bereit', 'printing': 'druckt', 'stopped': 'gestoppt', 'unavailable': 'aus', 'unknown': 'aus'}.get(states('sensor.drucker_status'), states('sensor.drucker_status')) }}
+          # Server: CPU;RAM;Festplatte (%) und Akku
+          server: >-
+            {{ states('sensor.server_cpu_auslastung') | float(0) | round(0) | int }};{{ states('sensor.server_ram_auslastung') | float(0) | round(0) | int }};{{ states('sensor.server_festplatte_auslastung') | float(0) | round(0) | int }};{{ states('sensor.server_akku') | float(0) | round(0) | int }}
+          # Wer ist zuhause: "Name;home|Name;not_home|..." (unknown = kein Handy zugeordnet)
+          personen: >-
+            {%- for p in ['person.lukas', 'person.mama', 'person.papa', 'person.jonas', 'person.tobias'] -%}
+            {{ state_attr(p, 'friendly_name') }};{{ states(p) }}{{ '|' if not loop.last }}
+            {%- endfor -%}
+          licht: "{{ states('light.wohnzimmer') }}"
+          # Waschmaschine: "Schalter;Watt;Status" (Status aus sensor.waschmaschine_status: aus/bereit/läuft/fertig)
+          steckdose: "{{ states('switch.waschmaschine') }};{{ states('sensor.waschmaschine_leistung') | float(0) | round(0) | int }};{{ states('sensor.waschmaschine_status') }}"
+          # DWD-Warnung: "Text|Stufe" (Stufe 1 gelb ... 4 violett), leer = keine
+          warnung: >-
+            {% set n = state_attr('sensor.wetterwarnung_aktuell', 'warning_count') | int(0) %}
+            {% if n > 0 %}{{ state_attr('sensor.wetterwarnung_aktuell', 'warning_1_name') }}|{{ states('sensor.wetterwarnung_aktuell') }}{% endif %}
+          # Hinweise für die Startseite, wichtigste zuerst
+          hinweise: >-
+            {%- set h = [] -%}
+            {%- from 'rauchmelder.jinja' import ausgeloest, probleme -%}
+            {%- set r = ausgeloest() -%}
+            {%- if r %}{% set h = h + ['RAUCHALARM: ' ~ r] %}{% endif -%}
+            {%- set p = probleme() -%}
+            {%- if p %}{% set h = h + p.split('|') %}{% endif -%}
+            {%- from 'saugroboter.jinja' import probleme as sauger -%}
+            {%- set sp = sauger() -%}
+            {%- if sp %}{% set h = h + sp.split('|') %}{% endif -%}
+            {%- if not is_state('binary_sensor.fritzbox_verbindung', 'on') %}{% set h = h + ['Internet gestört'] %}{% endif -%}
+            {%- set n = state_attr('sensor.wetterwarnung_aktuell', 'warning_count') | int(0) -%}
+            {%- if n > 0 %}{% set h = h + ['Warnung: ' ~ state_attr('sensor.wetterwarnung_aktuell', 'warning_1_name')] %}{% endif -%}
+            {%- if is_state('sensor.waschmaschine_status', 'fertig') -%}
+              {%- set seit = state_attr('sensor.waschmaschine_status', 'seit') -%}
+              {%- set h = h + ['Wäsche ist fertig' ~ (' (seit ' ~ as_datetime(seit).astimezone(now().tzinfo).strftime('%H:%M') ~ ' Uhr)' if seit else '')] -%}
+            {%- endif -%}
+            {%- for f, name in [['cyan', 'Cyan'], ['magenta', 'Magenta'], ['gelb', 'Gelb'], ['schwarz', 'Schwarz']] -%}
+              {%- set v = states('sensor.drucker_toner_' ~ f) | int(-1) -%}
+              {%- if 0 <= v <= 15 %}{% set h = h + ['Toner ' ~ name ~ ' fast leer (' ~ v ~ ' %)'] %}{% endif -%}
+            {%- endfor -%}
+            {%- if states('sensor.server_ram_auslastung') | float(0) >= 92 %}{% set h = h + ['Server-RAM ' ~ (states('sensor.server_ram_auslastung') | float | round(0) | int) ~ ' %'] %}{% endif -%}
+            {%- if states('sensor.server_festplatte_auslastung') | float(0) >= 85 %}{% set h = h + ['Server-Festplatte fast voll'] %}{% endif -%}
+            {%- if states('sensor.server_akku') | float(100) < 20 %}{% set h = h + ['Server-Akku ' ~ (states('sensor.server_akku') | float | round(0) | int) ~ ' % – Netzteil?'] %}{% endif -%}
+            {%- if is_state('switch.fritzbox_wlan_gast', 'on') %}{% set h = h + ['Gast-WLAN ist an'] %}{% endif -%}
+            {%- if is_state('update.fritzbox_fritz_os', 'on') %}{% set h = h + ['FRITZ!OS-Update verfügbar'] %}{% endif -%}
+            {{ h | join('|') }}

@@ -1,0 +1,25 @@
+services:
+  homeassistant:
+    container_name: homeassistant
+    image: ghcr.io/home-assistant/home-assistant:stable
+    network_mode: host
+    restart: unless-stopped
+    logging:            # Docker-Log begrenzen (max. 3 x 10 MB)
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # SELinux-Trennung aus, sonst kein Zugriff auf /run/dbus (Bluetooth)
+    security_opt:
+      - label=disable
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    volumes:
+      - ./config:/config:Z
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+      # Fotos für die Diashow des Wohnzimmer-Displays (Netzlaufwerk Fotos/Bilderrahmen)
+      - ${HOME}/fotos/Bilderrahmen:/media/bilderrahmen:ro
+    devices:
+      # gleicher Pfad wie auf dem alten Raspberry, damit ZHA den Stick wiederfindet
+      - /dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_8c963b6335f4ef119f89bf1b6d9880ab-if00-port0:/dev/serial/by-id/usb-Itead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_V2_8c963b6335f4ef119f89bf1b6d9880ab-if00-port0

@@ -1,0 +1,68 @@
+# Licht in Lukas' Zimmer: 2 LED-Streifen am Schreibtisch (Magic Home): links (hinter dem Schreibtisch)
+# und rechts (am Raumteilerschrank). Sie gehören zusammen -> Gruppe light.led_schreibtisch schaltet
+# beide gleichzeitig (Dashboards, Automationen); einzeln: light.led_schreibtisch_links/_rechts.
+# Die Gruppe kann den Hue-Lampen des Zimmers (Hue-Raum "Wohnzimmer" = light.wohnzimmer: Surimu-Panel + Lightbar) folgen.
+# Kopplung nur in eine Richtung (Hue -> LED): den Streifen kann man trotzdem jederzeit einzeln
+# schalten und umfärben; bei der nächsten Änderung an den Hue-Lampen übernimmt er wieder deren Zustand.
+
+light:
+  - platform: group
+    name: LED Schreibtisch
+    unique_id: led_schreibtisch_gruppe
+    entities:
+      - light.led_schreibtisch_links
+      - light.led_schreibtisch_rechts
+  # RGB im Desktop-PC (OpenRGB auf PC-Lukas, 192.168.178.71:6742): 4 RAM-Riegel + Mainboard (CPU-Kühler-Ring
+  # hängt am Mainboard). Nur verfügbar, solange der PC läuft. Tastatur (light.pc_tastatur) bewusst einzeln.
+  - platform: group
+    name: PC Beleuchtung
+    unique_id: pc_beleuchtung
+    entities:
+      - light.pc_ram_1
+      - light.pc_ram_2
+      - light.pc_ram_3
+      - light.pc_ram_4
+      - light.pc_mainboard
+
+input_boolean:
+  led_schreibtisch_folgt_hue:
+    name: LED Schreibtisch folgt Hue
+    icon: mdi:link-variant
+
+automation:
+  - id: led_schreibtisch_folgt_hue
+    alias: Licht – LED-Streifen Schreibtisch folgt Hue
+    description: >-
+      Gehen die Hue-Lampen in Lukas' Zimmer an/aus oder ändern Farbe/Helligkeit (App, Dimmer, Szene),
+      macht der LED-Streifen dasselbe. Abschaltbar über "LED Schreibtisch folgt Hue".
+    mode: restart
+    triggers:
+      # ohne from/to: löst auch bei Farb- und Helligkeitsänderungen aus
+      - trigger: state
+        entity_id: light.wohnzimmer
+    conditions:
+      - condition: state
+        entity_id: input_boolean.led_schreibtisch_folgt_hue
+        state: "on"
+      # nicht beim HA-Start bzw. wenn die Hue-Bridge kurz weg ist
+      - "{{ trigger.from_state is not none and trigger.from_state.state not in ['unavailable', 'unknown'] }}"
+      - "{{ trigger.to_state.state in ['on', 'off'] }}"
+    actions:
+      # Hue meldet Übergänge in mehreren Schritten -> kurz warten, dann nur den Endstand übernehmen
+      - delay: 1
+      - if:
+          - condition: state
+            entity_id: light.wohnzimmer
+            state: "off"
+        then:
+          - action: light.turn_off
+            target:
+              entity_id: light.led_schreibtisch
+        else:
+          - action: light.turn_on
+            target:
+              entity_id: light.led_schreibtisch
+            data:
+              # bei weißem Hue-Licht (Farbtemperatur) rechnet HA den passenden RGB-Ton aus
+              rgb_color: "{{ (state_attr('light.wohnzimmer', 'rgb_color') or [255, 180, 110]) | list }}"
+              brightness: "{{ state_attr('light.wohnzimmer', 'brightness') | int(255) }}"

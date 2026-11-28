@@ -1,0 +1,84 @@
+# Nur Konfiguration kommt ins Repo - keine Passwoerter, Datenbanken, Medien oder Caches.
+# Prinzip: alles ignorieren, dann gezielt freigeben.
+/*
+!/.gitignore
+!/README.md
+!/esphome/
+!/homeassistant/
+!/messdaten/
+!/jellyfin/
+!/tailscale/
+!/uptime-kuma/
+!/adguard/
+!/homepage/
+!/music-assistant/
+!/airplay/
+
+# --- ESPHome
+/esphome/*
+!/esphome/docker-compose.yml
+!/esphome/.env.example
+!/esphome/tools/
+!/esphome/config/
+/esphome/config/*
+!/esphome/config/*.yaml
+!/esphome/config/*.h
+/esphome/config/secrets.yaml
+
+# --- Home Assistant
+/homeassistant/*
+!/homeassistant/docker-compose.yml
+!/homeassistant/tools/
+!/homeassistant/dashboards/
+!/homeassistant/config/
+/homeassistant/config/*
+!/homeassistant/config/*.yaml
+!/homeassistant/config/blueprints/
+!/homeassistant/config/custom_templates/
+!/homeassistant/config/diashow/
+/homeassistant/config/secrets.yaml
+
+# --- Messdaten (InfluxDB + Grafana)
+/messdaten/*
+!/messdaten/docker-compose.yml
+!/messdaten/.env.example
+!/messdaten/grafana/
+/messdaten/grafana/*
+!/messdaten/grafana/tools/
+!/messdaten/grafana/provisioning/
+!/messdaten/grafana/dashboards/
+
+# --- Jellyfin
+/jellyfin/*
+!/jellyfin/docker-compose.yml
+
+# --- Tailscale (Anmeldezustand in ./state bleibt draußen)
+/tailscale/*
+!/tailscale/docker-compose.yml
+
+# --- Uptime Kuma (Datenbank + Zugangsdaten bleiben draußen)
+/uptime-kuma/*
+!/uptime-kuma/docker-compose.yml
+!/uptime-kuma/tools/
+
+# --- AdGuard Home (Konfig enthält Passwort-Hash, ./work Statistiken)
+/adguard/*
+!/adguard/docker-compose.yml
+
+# --- Homepage (Zugangsdaten in .env, Logs bleiben draußen)
+/homepage/*
+!/homepage/docker-compose.yml
+!/homepage/.env.example
+!/homepage/config/
+/homepage/config/logs/
+
+__pycache__/
+
+# --- Music Assistant (Einstellungen und Spotify-Anmeldung in ./data bleiben draußen)
+/music-assistant/*
+!/music-assistant/docker-compose.yml
+!/music-assistant/tools/
+
+# simon42-Dashboard (enthält Familiennamen) – nur lokal gesichert
+/homeassistant/dashboards/lovelace.simon42_strat
+/homeassistant/tools/.awido-oid

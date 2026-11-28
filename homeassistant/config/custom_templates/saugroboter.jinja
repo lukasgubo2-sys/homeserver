@@ -1,0 +1,108 @@
+{# Saugroboter Roborock Saros 20 (Integration "Roborock", Entitäten wohnzimmer_saros_20_*) – deutsche Texte #}
+
+{% set R = 'wohnzimmer_saros_20' %}
+
+{# Räume je Karte: Karte 0 = Erdgeschoss, Karte 1 = 1. Stock. Nummer = Segment-ID aus roborock.get_maps,
+   Schalter input_boolean.saugroboter_<eg|og>_<nr> merkt sich die Auswahl. Namen kommen aus den Schaltern.
+   Reihenfolge = Reihenfolge auf Display und Dashboard (wichtige zuerst), max. 9 je Etage. #}
+{% set RAEUME = {'0': ['eg_8', 'eg_1', 'eg_2', 'eg_3', 'eg_6', 'eg_5', 'eg_4'],
+                 '1': ['og_1', 'og_2', 'og_3', 'og_4', 'og_5']} %}
+{% set BEREICHE = {'0': 'Erdgeschoss', '1': '1. Stock'} %}
+
+{% macro karte() -%}
+{{ (states('select.' ~ R ~ '_ausgewahlte_karte') | replace('Map ', '')) }}
+{%- endmacro %}
+
+{# Räume der Etage als Liste von Schalter-Endungen, z. B. "eg_8,eg_1" #}
+{% macro raum_liste(k=None) -%}
+{{ RAEUME.get(k if k is not none else karte(), []) | join(',') }}
+{%- endmacro %}
+
+{# ausgewählte Räume der aktuellen Karte als Segment-IDs, z. B. "1,3" (leer = ganze Etage) #}
+{% macro auswahl(k=None) -%}
+{%- set k = k if k is not none else karte() -%}
+{%- set ns = namespace(ids=[]) -%}
+{%- for r in RAEUME.get(k, []) if is_state('input_boolean.saugroboter_' ~ r, 'on') -%}
+{%- set ns.ids = ns.ids + [r.split('_')[1]] -%}
+{%- endfor -%}
+{{ ns.ids | join(',') }}
+{%- endmacro %}
+
+{% macro status_text(s) -%}
+{{ {
+  'starting': 'Startet', 'charger_disconnected': 'Nicht an der Station', 'idle': 'Bereit',
+  'remote_control_active': 'Fernsteuerung', 'cleaning': 'Saugt', 'returning_home': 'Fährt zur Station',
+  'manual_mode': 'Manueller Modus', 'charging': 'Lädt', 'charging_problem': 'Ladeproblem', 'paused': 'Pausiert',
+  'spot_cleaning': 'Saugt Stelle', 'error': 'Fehler', 'shutting_down': 'Schaltet aus', 'updating': 'Update läuft',
+  'docking': 'Dockt an', 'going_to_target': 'Fährt zum Ziel', 'zoned_cleaning': 'Saugt Zone',
+  'segment_cleaning': 'Saugt Räume', 'emptying_the_bin': 'Station saugt Staub ab', 'washing_the_mop': 'Mopp wird gewaschen',
+  'going_to_wash_the_mop': 'Fährt zur Moppwäsche', 'mapping': 'Erstellt Karte', 'attaching_the_mop': 'Bringt Mopp an',
+  'detaching_the_mop': 'Legt Mopp ab', 'charging_complete': 'Voll geladen', 'device_offline': 'Offline', 'locked': 'Gesperrt',
+  'air_drying_stopping': 'Trocknung endet', 'robot_status_mopping': 'Wischt', 'clean_mop_cleaning': 'Saugt und wischt',
+  'clean_mop_mopping': 'Wischt', 'segment_mopping': 'Wischt Räume', 'segment_clean_mop_cleaning': 'Saugt und wischt Räume',
+  'segment_clean_mop_mopping': 'Wischt Räume', 'zoned_mopping': 'Wischt Zone', 'zoned_clean_mop_cleaning': 'Saugt und wischt Zone',
+  'zoned_clean_mop_mopping': 'Wischt Zone', 'back_to_dock_washing_duster': 'Fährt zur Moppwäsche', 'patrol': 'Patrouille',
+  'in_call': 'Videoanruf', 'egg_attack': 'Easter Egg', 'unknown': 'Unbekannt', 'unavailable': 'Nicht erreichbar'
+}.get(s, s | replace('_', ' ')) }}
+{%- endmacro %}
+
+{% macro fehler_text(e) -%}
+{{ {
+  'lidar_blocked': 'Laserturm blockiert', 'bumper_stuck': 'Stoßfänger klemmt', 'wheels_suspended': 'Räder hängen in der Luft',
+  'cliff_sensor_error': 'Absturzsensor verschmutzt', 'main_brush_jammed': 'Hauptbürste blockiert', 'side_brush_jammed': 'Seitenbürste blockiert',
+  'wheels_jammed': 'Räder blockiert', 'robot_trapped': 'Steckt fest', 'no_dustbin': 'Staubbehälter fehlt', 'strainer_error': 'Filter prüfen',
+  'low_battery': 'Akku leer', 'charging_error': 'Ladefehler', 'battery_error': 'Akkufehler', 'wall_sensor_dirty': 'Wandsensor verschmutzt',
+  'robot_tilted': 'Steht schief', 'side_brush_error': 'Seitenbürste Fehler', 'fan_error': 'Lüfterfehler', 'dock': 'Station prüfen',
+  'optical_flow_sensor_dirt': 'Bodensensor verschmutzt', 'vertical_bumper_pressed': 'Oberer Stoßfänger klemmt',
+  'dock_locator_error': 'Findet Station nicht', 'return_to_dock_fail': 'Rückkehr zur Station fehlgeschlagen',
+  'nogo_zone_detected': 'In Sperrzone', 'visual_sensor': 'Kamera verschmutzt', 'robot_on_carpet': 'Auf Teppich',
+  'filter_blocked': 'Filter verstopft', 'invisible_wall_detected': 'An virtueller Wand', 'cannot_cross_carpet': 'Kommt nicht über Teppich',
+  'internal_error': 'Interner Fehler', 'clear_water_box_hoare': 'Frischwassertank leer', 'dirty_water_box_hoare': 'Schmutzwassertank voll',
+  'water_carriage_drop': 'Mopp abgefallen', 'temperature_protection': 'Zu heiß/kalt', 'mopping_roller_1': 'Wischwalze blockiert'
+}.get(e, e | replace('_', ' ')) }}
+{%- endmacro %}
+
+{% macro dock_fehler_text(e) -%}
+{{ {
+  'no_dustbin_or_filter': 'Station: Staubbeutel/Filter fehlt', 'auto_empty_dock_fan_error': 'Station: Absauglüfter Fehler',
+  'duct_blockage': 'Station: Absaugkanal verstopft', 'auto_empty_dock_voltage_error': 'Station: Spannungsfehler',
+  'water_empty': 'Frischwassertank leer', 'waste_water_tank_full': 'Schmutzwassertank voll',
+  'maintenance_brush_jammed': 'Station: Reinigungsbürste blockiert', 'dirty_tank_latch_open': 'Schmutzwassertank-Verriegelung offen',
+  'no_dustbin': 'Station: Staubbehälter fehlt', 'cleaning_tank_full_or_blocked': 'Station: Reinigungswanne voll/verstopft'
+}.get(e, 'Station: ' ~ (e | replace('_', ' '))) }}
+{%- endmacro %}
+
+{# Probleme für Startseiten-Hinweise und Display: "Text|Text" (leer = alles gut) #}
+{% macro probleme() -%}
+{%- set ns = namespace(h=[]) -%}
+{%- set s = states('sensor.' ~ R ~ '_status') -%}
+{%- set e = states('sensor.' ~ R ~ '_staubsauger_fehler') -%}
+{%- set d = states('sensor.' ~ R ~ '_dock_ladestation_fehler') -%}
+{%- if e not in ['none', 'unknown', 'unavailable'] %}{% set ns.h = ns.h + ['Saugroboter: ' ~ fehler_text(e)] %}
+{%- elif s == 'error' %}{% set ns.h = ns.h + ['Saugroboter: Fehler'] %}{% endif -%}
+{%- if d not in ['ok', 'unknown', 'unavailable'] %}{% set ns.h = ns.h + ['Saugroboter: ' ~ dock_fehler_text(d)] %}
+{%- else -%}
+{%- if is_state('binary_sensor.' ~ R ~ '_dock_frischwassertank', 'on') %}{% set ns.h = ns.h + ['Saugroboter: Frischwasser leer'] %}{% endif -%}
+{%- if is_state('binary_sensor.' ~ R ~ '_dock_schmutzwassertank', 'on') %}{% set ns.h = ns.h + ['Saugroboter: Schmutzwasser voll'] %}{% endif -%}
+{%- endif -%}
+{{ ns.h | join('|') }}
+{%- endmacro %}
+
+{# Verbrauchsteile: "Name;Text;warn|..." (warn 1 = fällig) #}
+{% macro wartung() -%}
+{%- set ns = namespace(z=[]) -%}
+{%- for key, name, tun in [['verbleibende_zeit_der_hauptburste', 'Hauptbürste', 'wechseln'],
+                           ['verbleibende_zeit_der_seitenburste', 'Seitenbürste', 'wechseln'],
+                           ['verbleibende_filterzeit', 'Filter', 'wechseln'],
+                           ['verbleibende_sensorzeit', 'Sensoren', 'reinigen'],
+                           ['dock_schmutzfanger_verbleibend', 'Station-Sieb', 'reinigen']] -%}
+{%- set v = states('sensor.' ~ R ~ '_' ~ key) -%}
+{%- if is_number(v) -%}
+{%- set h = v | float -%}
+{%- set ns.z = ns.z + [name ~ ';' ~ (tun if h <= 0 else ('noch %d h' | format(h | round(0) | int))) ~ ';' ~ (1 if h <= 0 else 0)] -%}
+{%- else -%}
+{%- set ns.z = ns.z + [name ~ ';--;0'] -%}
+{%- endif -%}
+{%- endfor -%}
+{{ ns.z | join('|') }}
+{%- endmacro %}

@@ -1,0 +1,33 @@
+# Geburtstage: lokaler Kalender calendar.geburtstage (Termine "jährlich wiederholen").
+# Eintragen in HA unter Kalender → Geburtstage → Termin hinzufügen → ganztägig,
+# Wiederholen: jährlich. Titel z. B. "Oma (1950)" – das Geburtsjahr in Klammern wird
+# für das Alter in der Nachricht benutzt.
+
+automation:
+  - id: geburtstag_erinnerung
+    alias: Geburtstag – Erinnerung am Morgen
+    description: Um 8 Uhr eine Nachricht aufs iPhone, wenn heute jemand Geburtstag hat.
+    triggers:
+      - trigger: time
+        at: "08:00:00"
+    actions:
+      - action: calendar.get_events
+        target:
+          entity_id: calendar.geburtstage
+        data:
+          start_date_time: "{{ today_at().isoformat() }}"
+          end_date_time: "{{ (today_at() + timedelta(days=1)).isoformat() }}"
+        response_variable: heute
+      - variables:
+          events: "{{ heute['calendar.geburtstage'].events | list }}"
+      - condition: template
+        value_template: "{{ events | count > 0 }}"
+      - action: notify.mobile_app_iphone_lukas
+        data:
+          title: "🎂 Heute Geburtstag"
+          message: >
+            {% for e in events %}
+            {%- set jahr = e.summary | regex_findall_index('\((\d{4})\)') if e.summary is search('\(\d{4}\)') else none %}
+            {{ e.summary | regex_replace('\s*\(\d{4}\)', '') }}{% if jahr %} wird {{ now().year - jahr | int }}{% endif %}
+            {% endfor %}
+    mode: single

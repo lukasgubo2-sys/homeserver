@@ -1,0 +1,47 @@
+{# Spritpreise: unsere 5 Tankstellen (Kürzel in den Entitäts-IDs, Anzeigename, Kurzname für die Startseite) #}
+{% set TANKSTELLEN = [
+  ['diesenbach', 'Avia Diesenbach', 'Hagebau'],
+  ['esso', 'Esso Regenstauf', 'Esso'],
+  ['regensburg', 'JET Regensburg', 'JET'],
+  ['burglengenfeld', 'Burglengenfeld', 'BUL'],
+  ['zeitlarn', 'Avia Zeitlarn', 'Zeitlarn'],
+] %}
+
+{# Preis mit 2 Nachkommastellen, aufgerundet (2,179 -> 2,18), mit Komma; '' wenn unbekannt.
+   Über ganze Zehntelcent gerechnet, damit Gleitkomma-Reste nicht falsch aufrunden. #}
+{% macro preis(v) -%}
+{%- if is_number(v) -%}
+  {%- set m = (v | float * 1000) | round(0) | int -%}
+  {{- ('%.2f' | format(((m + 9) // 10) / 100)) | replace('.', ',') -}}
+{%- endif -%}
+{%- endmacro %}
+
+{# günstigste Tankstelle für eine Sorte (diesel / super_e5 / super_e10). Bevorzugt geöffnete;
+   hat keine geöffnet, die günstigste überhaupt.
+   was = 'preis' (Zahl), 'name', 'kurz' oder 'offen' (1/0) #}
+{% macro guenstigst(sorte, was) -%}
+{%- set best = namespace(p=none, n='', k='', o=0) -%}
+{%- for nur_offen in [true, false] if best.p is none -%}
+  {%- for k, name, kurz in TANKSTELLEN -%}
+    {%- set v = states('sensor.sprit_' ~ k ~ '_' ~ sorte) -%}
+    {%- set offen = is_state('binary_sensor.sprit_' ~ k ~ '_geoeffnet', 'on') -%}
+    {%- if is_number(v) and (offen or not nur_offen) and (best.p is none or v | float < best.p) -%}
+      {%- set best.p = v | float -%}{%- set best.n = name -%}{%- set best.k = kurz -%}{%- set best.o = 1 if offen else 0 -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endfor -%}
+{{ (best.p if best.p is not none else '') if was == 'preis' else (best.n if was == 'name' else (best.k if was == 'kurz' else best.o)) }}
+{%- endmacro %}
+
+{# "Name;Diesel;E5;E10;offen|..." für die Liste auf dem Display (leer = unbekannt) #}
+{% macro liste() -%}
+{%- set out = namespace(t=[]) -%}
+{%- for k, name, kurz in TANKSTELLEN -%}
+  {%- set p = namespace(t=[]) -%}
+  {%- for s in ['diesel', 'super_e5', 'super_e10'] -%}
+    {%- set p.t = p.t + [preis(states('sensor.sprit_' ~ k ~ '_' ~ s))] -%}
+  {%- endfor -%}
+  {%- set out.t = out.t + [name ~ ';' ~ p.t | join(';') ~ ';' ~ (1 if is_state('binary_sensor.sprit_' ~ k ~ '_geoeffnet', 'on') else 0)] -%}
+{%- endfor -%}
+{{ out.t | join('|') }}
+{%- endmacro %}

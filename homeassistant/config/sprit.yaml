@@ -1,0 +1,119 @@
+# Spritpreise (Tankerkönig) für das Wohnzimmer-Display und die Dashboards. Anzeige mit 2 Nachkommastellen (aufgerundet).
+# Hauptsächlich getankt wird bei der Avia in Diesenbach (beim Hagebaumarkt, An der Hasler Zell 3).
+# Die Integration "Tankerkönig" selbst ist in der Oberfläche eingerichtet (API-Schlüssel, Tankstellen).
+# Entitäten: sensor.sprit_<tankstelle>_diesel / _super_e5 / _super_e10, binary_sensor.sprit_<tankstelle>_geoeffnet
+#   diesenbach      AVIA, An der Hasler Zell 3, Regenstauf (Hagebaumarkt)
+#   esso            Esso, Regensburger Str. 30, Regenstauf
+#   regensburg      JET, Nordgaustraße 1, Regensburg (auf dem Weg nach Regensburg)
+#   burglengenfeld  Leu Energie, Oberer Mühlweg 12, Burglengenfeld
+#   zeitlarn        AVIA, Hauptstraße 11, Zeitlarn
+# Liste und Auswahl der günstigsten: custom_templates/sprit.jinja
+
+template:
+  # Verlauf der Avia Diesenbach: alle 10 min ein Wert, 144 Werte = 24 h
+  - trigger:
+      - trigger: time_pattern
+        minutes: "/10"
+    sensor:
+      - name: Display Sprit Verlauf
+        unique_id: display_sprit_verlauf
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          diesel: >-
+            {%- set a = this.attributes.diesel if this.attributes is defined and this.attributes.diesel is defined else '' -%}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.sprit_diesenbach_diesel') -%}
+            {%- set neu = ('%.3f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-144:] | join(',') }}
+          e5: >-
+            {%- set a = this.attributes.e5 if this.attributes is defined and this.attributes.e5 is defined else '' -%}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.sprit_diesenbach_super_e5') -%}
+            {%- set neu = ('%.3f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-144:] | join(',') }}
+
+  - sensor:
+      - name: Display Sprit
+        unique_id: display_sprit
+        icon: mdi:gas-station
+        state: >-
+          {{ 'ok' if is_number(states('sensor.sprit_diesenbach_diesel')) else 'unbekannt' }}
+        attributes:
+          # Avia Diesenbach: "Diesel;Super E5;Super E10;offen" (Preise mit Komma, offen 1/0)
+          avia: >-
+            {%- from 'sprit.jinja' import preis -%}
+            {%- set f = namespace(t=[]) -%}
+            {%- for s in ['diesel', 'super_e5', 'super_e10'] -%}
+              {%- set v = states('sensor.sprit_diesenbach_' ~ s) -%}
+              {%- set f.t = f.t + [preis(v) if is_number(v) else '--'] -%}
+            {%- endfor -%}
+            {{ f.t | join(';') }};{{ 1 if is_state('binary_sensor.sprit_diesenbach_geoeffnet', 'on') else 0 }}
+          # je Sorte (Diesel, E5): "tief;hoch;Uhrzeit des Tiefs" der letzten 24 h, dazu "Farbe":
+          # g = gerade günstig (unteres Viertel der Tagesspanne), o = gerade teuer (oberes Viertel), w = mittel
+          spanne: >-
+            {%- from 'sprit.jinja' import preis -%}
+            {%- set out = namespace(t=[]) -%}
+            {%- for s, a in [['diesel', 'diesel'], ['super_e5', 'e5']] -%}
+              {%- set raw = state_attr('sensor.display_sprit_verlauf', a) -%}
+              {%- set txt = (raw | join(',')) if (raw is iterable and raw is not string) else ('' if raw is none else raw | string) -%}
+              {%- set werte = namespace(v=[], t=[]) -%}
+              {%- set liste = txt.split(',') if txt else [] -%}
+              {%- for w in liste -%}
+                {%- if is_number(w) -%}
+                  {%- set werte.v = werte.v + [w | float] -%}
+                  {%- set werte.t = werte.t + [(now() - timedelta(minutes=10 * (liste | count - loop.index))).strftime('%H:%M')] -%}
+                {%- endif -%}
+              {%- endfor -%}
+              {%- set jetzt = states('sensor.sprit_diesenbach_' ~ s) -%}
+              {%- if is_number(jetzt) -%}
+                {%- set werte.v = werte.v + [jetzt | float] -%}
+                {%- set werte.t = werte.t + [now().strftime('%H:%M')] -%}
+              {%- endif -%}
+              {%- if werte.v | count > 0 -%}
+                {%- set lo = werte.v | min -%}{%- set hi = werte.v | max -%}
+                {%- set p = jetzt | float(lo) -%}
+                {%- set farbe = 'w' if hi - lo < 0.015 else ('g' if p <= lo + (hi - lo) * 0.25 else ('o' if p >= hi - (hi - lo) * 0.25 else 'w')) -%}
+                {%- set i = werte.v.index(lo) -%}
+                {%- set out.t = out.t + [preis(lo) ~ ';' ~ preis(hi) ~ ';' ~ werte.t[i] ~ ';' ~ farbe] -%}
+              {%- else -%}
+                {%- set out.t = out.t + ['--;--;;w'] -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {{ out.t | join('|') }}
+          # Tankstellen in der Nähe: "Name;Diesel;E5;E10;offen|..." (Preis leer = unbekannt)
+          liste: "{% from 'sprit.jinja' import liste %}{{ liste() }}"
+          # günstigste der 5 Tankstellen (geöffnet bevorzugt) für die Startseite: "Preis;Kurzname;offen|..." Diesel, E5
+          guenstigst: >-
+            {%- from 'sprit.jinja' import guenstigst, preis -%}
+            {%- set t = namespace(x=[]) -%}
+            {%- for s in ['diesel', 'super_e5'] -%}
+              {%- set p = guenstigst(s, 'preis') -%}
+              {%- set t.x = t.x + [(preis(p) if is_number(p) else '--') ~ ';' ~ guenstigst(s, 'kurz') ~ ';' ~ guenstigst(s, 'offen')] -%}
+            {%- endfor -%}
+            {{ t.x | join('|') }}
+          # wann sich der Preis an der Avia zuletzt geändert hat
+          seit: >-
+            {%- set e = states.sensor.sprit_diesenbach_diesel -%}
+            {{ ('Preis seit ' ~ as_local(e.last_changed).strftime('%H:%M') ~ ' Uhr') if e is not none and is_number(e.state) else 'keine Preise' }}
+
+  # Günstigste unserer 5 Tankstellen je Sorte (geöffnete bevorzugt) (für die Dashboards), Makro in custom_templates/sprit.jinja
+  - sensor:
+      - name: Sprit günstigster Diesel
+        unique_id: sprit_guenstigster_diesel
+        icon: mdi:gas-station
+        unit_of_measurement: "€/L"
+        state_class: measurement
+        state: "{% from 'sprit.jinja' import guenstigst %}{{ guenstigst('diesel', 'preis') }}"
+        availability: "{% from 'sprit.jinja' import guenstigst %}{{ guenstigst('diesel', 'preis') | is_number }}"
+        attributes:
+          tankstelle: "{% from 'sprit.jinja' import guenstigst %}{{ guenstigst('diesel', 'name') }}"
+      - name: Sprit günstigster Super E5
+        unique_id: sprit_guenstigster_super_e5
+        icon: mdi:gas-station
+        unit_of_measurement: "€/L"
+        state_class: measurement
+        state: "{% from 'sprit.jinja' import guenstigst %}{{ guenstigst('super_e5', 'preis') }}"
+        availability: "{% from 'sprit.jinja' import guenstigst %}{{ guenstigst('super_e5', 'preis') | is_number }}"
+        attributes:
+          tankstelle: "{% from 'sprit.jinja' import guenstigst %}{{ guenstigst('super_e5', 'name') }}"

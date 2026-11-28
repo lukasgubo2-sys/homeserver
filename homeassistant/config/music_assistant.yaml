@@ -1,0 +1,29 @@
+# Music Assistant an/aus (spart ca. 200 MB RAM, wenn keine Musik gebraucht wird).
+# Der Schalter schreibt "an"/"aus" in /config/.music-assistant-schalter. Auf dem Server
+# startet/stoppt daraufhin die systemd-Benutzer-Einheit music-assistant-steuerung.path den
+# Container (~/homeserver/music-assistant/tools/). HA selbst hat keinen Docker-Zugriff.
+
+shell_command:
+  music_assistant_an: "echo an > /config/.music-assistant-schalter"
+  music_assistant_aus: "echo aus > /config/.music-assistant-schalter"
+
+# Läuft der Server? (Antwortet die Weboberfläche?)
+binary_sensor:
+  - platform: rest
+    name: Music Assistant läuft
+    unique_id: music_assistant_laeuft
+    resource: http://127.0.0.1:8095/info
+    value_template: "{{ value_json.status == 'running' }}"
+    device_class: running
+    scan_interval: 10
+
+template:
+  - switch:
+      - name: Music Assistant
+        unique_id: music_assistant_schalter
+        icon: mdi:music-box-multiple
+        state: "{{ is_state('binary_sensor.music_assistant_lauft', 'on') }}"
+        turn_on:
+          - action: shell_command.music_assistant_an
+        turn_off:
+          - action: shell_command.music_assistant_aus

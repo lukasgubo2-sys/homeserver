@@ -1,0 +1,150 @@
+# Rauchmelder: 2 × Shelly Plus Smoke (Batterie, schlafen fast immer).
+#   Gang 1. OG: shellyplussmoke-a0a3b3e6acac (192.168.178.176) -> binary_sensor.rauchmelder_gang_rauch
+#   Küche (EG): shellyplussmoke-a0a3b3e72ee4 (192.168.178.131) -> binary_sensor.rauchmelder_kueche_rauch
+# Die Melder wachen bei Rauch sofort auf und melden sich über den "Outbound WebSocket"
+# (ws://192.168.178.140:8123/api/shelly/ws, im Melder unter Einstellungen -> Outbound WebSocket).
+# Sonst melden sie sich nur einmal am Tag (Batterie, "zuletzt gesehen").
+
+template:
+  - sensor:
+      # Für das Display: "aus" oder wo es brennt ("Küche", "Küche und Gang 1. OG")
+      - name: Display Rauchalarm
+        unique_id: display_rauchalarm
+        icon: mdi:smoke-detector-variant-alert
+        state: >-
+          {%- from 'rauchmelder.jinja' import ausgeloest -%}
+          {{ ausgeloest() or 'aus' }}
+
+automation:
+  - id: rauchalarm
+    alias: Rauchmelder – Rauchalarm
+    description: >-
+      Ein Rauchmelder erkennt Rauch: dringender Hinweis an Lukas (kommt auch bei "Nicht stören" durch)
+      und Jonas, Licht an, Musik aus. Auf dem Display erscheint ein roter Alarm-Bildschirm.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.rauchmelder_kueche_rauch
+          - binary_sensor.rauchmelder_gang_rauch
+        to: "on"
+    actions:
+      - variables:
+          wo: "{{ 'Küche' if 'kueche' in trigger.entity_id else 'Gang 1. OG' }}"
+      - parallel:
+          - action: notify.mobile_app_iphone_lukas
+            continue_on_error: true
+            data:
+              title: "🔥 RAUCHALARM – {{ wo }}"
+              message: Der Rauchmelder {{ wo }} hat Rauch erkannt! Bitte sofort nachsehen.
+              data:
+                tag: rauchalarm
+                push:
+                  interruption-level: critical
+                  sound:
+                    name: default
+                    critical: 1
+                    volume: 1.0
+                actions:
+                  - action: RAUCH_STUMM
+                    title: Alarm stummschalten
+          - action: notify.mobile_app_handy_jonas
+            continue_on_error: true
+            data:
+              title: "🔥 RAUCHALARM – {{ wo }}"
+              message: Der Rauchmelder {{ wo }} hat Rauch erkannt! Bitte sofort nachsehen.
+              data:
+                tag: rauchalarm
+                ttl: 0
+                priority: high
+                channel: Rauchalarm
+                importance: high
+                sticky: "true"
+                actions:
+                  - action: RAUCH_STUMM
+                    title: Alarm stummschalten
+          - action: light.turn_on
+            continue_on_error: true
+            target:
+              entity_id: [light.wohnzimmer, light.hue_surimu_panel_1, light.lightbar]
+            data:
+              brightness_pct: 100
+          - action: media_player.media_pause
+            continue_on_error: true
+            target:
+              entity_id: media_player.musikanlage
+          - action: persistent_notification.create
+            data:
+              notification_id: rauchalarm
+              title: "🔥 Rauchalarm – {{ wo }}"
+              message: "Ausgelöst um {{ now().strftime('%H:%M:%S') }} Uhr."
+
+  - id: rauchalarm_vorbei
+    alias: Rauchmelder – Entwarnung
+    description: Kein Rauchmelder meldet mehr Rauch -> Entwarnung an Lukas und Jonas.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.rauchmelder_kueche_rauch
+          - binary_sensor.rauchmelder_gang_rauch
+        from: "on"
+        to: "off"
+    conditions:
+      # direkt die Melder prüfen (der Display-Sensor wird evtl. erst kurz danach aktualisiert)
+      - "{% from 'rauchmelder.jinja' import ausgeloest %}{{ ausgeloest() == '' }}"
+    actions:
+      - parallel:
+          - action: notify.mobile_app_iphone_lukas
+            continue_on_error: true
+            data:
+              title: ✅ Rauchmelder – Entwarnung
+              message: Kein Rauchmelder meldet mehr Rauch.
+              data:
+                tag: rauchalarm
+          - action: notify.mobile_app_handy_jonas
+            continue_on_error: true
+            data:
+              title: ✅ Rauchmelder – Entwarnung
+              message: Kein Rauchmelder meldet mehr Rauch.
+              data:
+                tag: rauchalarm
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: rauchalarm
+
+  # Taste "Alarm stummschalten" in der Benachrichtigung (der Melder ist bei Alarm wach und erreichbar)
+  - id: rauchalarm_stumm
+    alias: Rauchmelder – Alarm stummschalten (Taste im Hinweis)
+    mode: single
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: RAUCH_STUMM
+    actions:
+      - action: button.press
+        continue_on_error: true
+        target:
+          entity_id: >-
+            {{ ['button.rauchmelder_kueche_alarm_stummschalten', 'button.rauchmelder_gang_alarm_stummschalten']
+               | reject('is_state', 'unavailable') | list }}
+
+  - id: rauchmelder_wartung
+    alias: Rauchmelder – Batterie schwach / meldet sich nicht
+    description: >-
+      Täglich um 18 Uhr: Batterie unter 20 % oder ein Melder hat sich über 36 Stunden nicht gemeldet
+      (normal ist einmal am Tag) -> Hinweis an Lukas.
+    mode: single
+    triggers:
+      - trigger: time
+        at: "18:00:00"
+    conditions:
+      - "{% from 'rauchmelder.jinja' import probleme %}{{ probleme() != '' }}"
+    actions:
+      - action: notify.mobile_app_iphone_lukas
+        data:
+          title: 🔋 Rauchmelder prüfen
+          message: "{% from 'rauchmelder.jinja' import probleme %}{{ probleme() | replace('|', ', ') }}"
+          data:
+            tag: rauchmelder_wartung

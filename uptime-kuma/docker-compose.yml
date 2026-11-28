@@ -1,0 +1,18 @@
+# Uptime Kuma: prüft regelmäßig, ob alle Dienste laufen, und meldet Ausfälle.
+# Daten (Monitore, Verlauf, Benutzer) liegen in ./data (nicht im Repo).
+services:
+  uptime-kuma:
+    container_name: uptime-kuma
+    image: louislam/uptime-kuma:2
+    restart: unless-stopped
+    logging:            # Docker-Log begrenzen (max. 3 x 10 MB)
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "3001:3001"
+    security_opt:
+      - label=disable
+    volumes:
+      - ./data:/app/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro   # Container-Status abfragen

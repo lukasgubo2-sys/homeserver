@@ -1,0 +1,8 @@
+[Unit]
+Description=Music Assistant an/aus (Schalter-Datei von Home Assistant)
+
+[Path]
+PathChanged=%h/homeserver/homeassistant/config/.music-assistant-schalter
+
+[Install]
+WantedBy=default.target

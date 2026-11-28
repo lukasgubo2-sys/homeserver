@@ -1,0 +1,17 @@
+services:
+  jellyfin:
+    container_name: jellyfin
+    image: jellyfin/jellyfin:latest
+    restart: unless-stopped
+    logging:            # Docker-Log begrenzen (max. 3 x 10 MB)
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "8096:8096"
+    security_opt:
+      - label=disable
+    volumes:
+      - ./config:/config
+      - ./cache:/cache
+      - ${HOME}/medien:/media:ro

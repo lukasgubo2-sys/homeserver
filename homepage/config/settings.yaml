@@ -1,0 +1,17 @@
+title: Homeserver
+language: de
+theme: dark
+color: slate
+headerStyle: clean
+statusStyle: dot
+hideVersion: true
+layout:
+  Zuhause:
+    style: row
+    columns: 3
+  Medien:
+    style: row
+    columns: 3
+  Netzwerk & System:
+    style: row
+    columns: 3

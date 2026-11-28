@@ -1,0 +1,302 @@
+# Automationen rund ums Haus (alle Hinweise gehen an Lukas' iPhone).
+# Jede Automation lässt sich in HA einzeln abschalten (Einstellungen → Automationen, oder Dashboard
+# "Zuhause" → System → Automationen).
+# Bewusst NICHT hier: Licht beim Kommen/Gehen/Schlafen macht die Hue-Bridge selbst (Hue-App).
+# Der Außensensor liegt noch drinnen -> Frost/Hitze draußen erst, wenn er draußen hängt.
+
+input_number:
+  klima_hitze_schwelle:
+    name: Klimaanlage – Hinweis ab (warm)
+    icon: mdi:thermometer-high
+    min: 22
+    max: 32
+    step: 0.5
+    unit_of_measurement: "°C"
+  klima_kaelte_schwelle:
+    name: Klimaanlage – Hinweis ab (kalt)
+    icon: mdi:thermometer-low
+    min: 12
+    max: 20
+    step: 0.5
+    unit_of_measurement: "°C"
+
+automation:
+  # ---------------------------------------------------------------- Lukas' Zimmer
+  - id: lukas_weg_zimmer_aus
+    alias: Lukas' Zimmer – aus, wenn Lukas weg ist
+    description: >-
+      Ist Lukas 20 Minuten nicht zuhause (HA-App oder iCloud-Ortung), Licht in seinem Zimmer
+      ausschalten und kurz Bescheid geben. Die Klimaanlage nur, wenn die Klima-Automatik aus ist
+      (sonst hält die Automatik das Zimmer auf dem Ziel "unterwegs", siehe klima_lukas.yaml).
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.lukas_unterwegs
+        to: "on"
+    actions:
+      - variables:
+          klima_an: >-
+            {{ is_state('input_boolean.klima_lukas_automatik', 'off')
+               and not is_state('climate.klimaanlage_lukas', 'off')
+               and states('climate.klimaanlage_lukas') not in ['unavailable', 'unknown'] }}
+          lichter: >-
+            {{ ['light.wohnzimmer', 'light.hue_surimu_panel_1', 'light.lightbar', 'light.led_schreibtisch']
+               | select('is_state', 'on') | list }}
+      - if: "{{ klima_an }}"
+        then:
+          - action: climate.turn_off
+            target:
+              entity_id: climate.klimaanlage_lukas
+      - if: "{{ lichter | count > 0 }}"
+        then:
+          - action: light.turn_off
+            target:
+              entity_id: "{{ lichter }}"
+      - if: "{{ klima_an or lichter | count > 0 }}"
+        then:
+          - action: notify.mobile_app_iphone_lukas
+            data:
+              title: Dein Zimmer ist jetzt aus
+              message: >-
+                Du bist unterwegs, deshalb habe ich
+                {{ ((['die Klimaanlage'] if klima_an else []) + (['das Licht'] if lichter | count > 0 else [])) | join(' und ') }}
+                ausgeschaltet.
+
+  - id: lukas_zimmer_zu_warm
+    alias: Lukas' Zimmer – zu warm, Klimaanlage vorschlagen
+    description: >-
+      Ist es in Lukas' Zimmer 15 Minuten zu warm (Schwelle einstellbar) und Lukas zuhause, kommt ein
+      Hinweis mit Taste "Kühlen". Bei Solarüberschuss schon 2 °C früher. Höchstens alle 3 Stunden.
+    mode: single
+    triggers:
+      - trigger: template
+        value_template: >-
+          {% set t = states('sensor.lukas_wohnzimmer_temperatur') | float(0) %}
+          {% set s = states('input_number.klima_hitze_schwelle') | float(26) %}
+          {{ t >= s or (t >= s - 2 and states('sensor.netzleistung_gesamt') | float(0) < -300) }}
+        for: "00:15:00"
+    conditions:
+      - condition: state
+        entity_id: person.lukas
+        state: home
+      - condition: time
+        after: "08:00:00"
+        before: "23:00:00"
+      - condition: state
+        entity_id: climate.klimaanlage_lukas
+        state: ["off", "heat", "fan_only"]
+      - "{{ this.attributes.last_triggered is none or now() - this.attributes.last_triggered > timedelta(hours=3) }}"
+    actions:
+      - action: notify.mobile_app_iphone_lukas
+        data:
+          title: Dein Zimmer hat {{ states('sensor.lukas_wohnzimmer_temperatur') | float | round(1) | string | replace('.', ',') }} °C
+          message: >-
+            {% set p = states('sensor.netzleistung_gesamt') | float(0) %}
+            Soll ich die Klimaanlage auf 23 °C kühlen lassen?
+            {%- if p < -300 %} Gerade gehen {{ (-p) | round(0) | int }} W Solarstrom ins Netz, das Kühlen ist also fast gratis.{% endif %}
+          data:
+            tag: klima_vorschlag
+            actions:
+              - action: KLIMA_KUEHLEN
+                title: Ja, auf 23 °C kühlen
+              - action: KLIMA_NEIN
+                title: Nein, danke
+
+  - id: lukas_zimmer_zu_kalt
+    alias: Lukas' Zimmer – zu kalt, Heizen vorschlagen
+    description: >-
+      Ist es in Lukas' Zimmer 15 Minuten zu kalt (Schwelle einstellbar) und Lukas zuhause, kommt ein
+      Hinweis mit Taste "Heizen" (Klimaanlage, 21 °C). Höchstens alle 3 Stunden.
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.lukas_wohnzimmer_temperatur
+        below: input_number.klima_kaelte_schwelle
+        for: "00:15:00"
+    conditions:
+      - condition: state
+        entity_id: input_boolean.klima_lukas_automatik
+        state: "off"
+      - condition: state
+        entity_id: person.lukas
+        state: home
+      - condition: time
+        after: "07:00:00"
+        before: "23:00:00"
+      - condition: state
+        entity_id: climate.klimaanlage_lukas
+        state: ["off", "cool", "dry", "fan_only"]
+      - "{{ this.attributes.last_triggered is none or now() - this.attributes.last_triggered > timedelta(hours=3) }}"
+    actions:
+      - action: notify.mobile_app_iphone_lukas
+        data:
+          title: Dein Zimmer hat nur {{ states('sensor.lukas_wohnzimmer_temperatur') | float | round(1) | string | replace('.', ',') }} °C
+          message: Soll die Klimaanlage auf 21 °C heizen?
+          data:
+            tag: klima_vorschlag
+            actions:
+              - action: KLIMA_HEIZEN
+                title: Ja, auf 21 °C heizen
+              - action: KLIMA_NEIN
+                title: Nein, danke
+
+  # Antwort auf die Tasten in den Hinweisen oben
+  - id: klima_vorschlag_antwort
+    alias: Lukas' Zimmer – Antwort auf Klimaanlagen-Vorschlag
+    mode: queued
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: KLIMA_KUEHLEN
+        id: kuehlen
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: KLIMA_HEIZEN
+        id: heizen
+    actions:
+      - action: climate.set_hvac_mode
+        target:
+          entity_id: climate.klimaanlage_lukas
+        data:
+          hvac_mode: "{{ 'cool' if trigger.id == 'kuehlen' else 'heat' }}"
+      - delay: 3
+      - action: climate.set_temperature
+        target:
+          entity_id: climate.klimaanlage_lukas
+        data:
+          temperature: "{{ 23 if trigger.id == 'kuehlen' else 21 }}"
+
+  # ---------------------------------------------------------------- Wetter
+  - id: unwetterwarnung_hinweis
+    alias: Wetter – Unwetterwarnung für Regenstauf
+    description: >-
+      Der Deutsche Wetterdienst warnt für Regenstauf mindestens vor markantem Wetter (Stufe 2, orange):
+      Hinweis aufs Handy, z. B. um Motorrad, Gartenhütte und Hochbeet-Klappe zu sichern.
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.wetterwarnung_aktuell
+        above: 1
+    actions:
+      - action: notify.mobile_app_iphone_lukas
+        data:
+          title: "⚠️ {{ state_attr('sensor.wetterwarnung_aktuell', 'warning_1_name') }}"
+          message: >-
+            {{ state_attr('sensor.wetterwarnung_aktuell', 'warning_1_headline') or '' }}
+            {%- set b = state_attr('sensor.wetterwarnung_aktuell', 'warning_1_start') %}
+            {%- set e = state_attr('sensor.wetterwarnung_aktuell', 'warning_1_end') %}
+            {%- if b and e %} ({{ as_local(as_datetime(b | string)).strftime('%d.%m. %H:%M') }} bis {{ as_local(as_datetime(e | string)).strftime('%d.%m. %H:%M') }} Uhr){% endif %}
+            Garten, Hütte und Motorrad sichern?
+          data:
+            tag: unwetter
+
+  # ---------------------------------------------------------------- Technik
+  - id: homeserver_akku_niedrig
+    alias: Technik – Homeserver läuft auf Akku
+    description: >-
+      Fällt der Akku des Homeservers (MacBook) unter 40 %, hängt er wohl nicht mehr am Netzteil
+      (Stecker raus oder Stromausfall). Unter 15 % ein zweiter, dringender Hinweis.
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.server_akku
+        below: 40
+        id: niedrig
+      - trigger: numeric_state
+        entity_id: sensor.server_akku
+        below: 15
+        id: kritisch
+    actions:
+      - action: notify.mobile_app_iphone_lukas
+        data:
+          title: "{{ '🔋 Homeserver-Akku fast leer!' if trigger.id == 'kritisch' else '🔌 Homeserver läuft auf Akku' }}"
+          message: >-
+            Der Akku ist bei {{ states('sensor.server_akku') | float | round(0) | int }} %.
+            {{ 'Gleich geht der Server aus – bitte sofort das Netzteil anstecken.' if trigger.id == 'kritisch'
+               else 'Ist das Netzteil vom MacBook in Tobias Zimmer ausgesteckt?' }}
+          data:
+            tag: server_akku
+
+  - id: drucker_toner_leer
+    alias: Technik – Toner fast leer
+    description: Eine Tonerfarbe fällt unter 10 % – einmal Bescheid geben, damit rechtzeitig Ersatz da ist.
+    mode: queued
+    triggers:
+      - trigger: numeric_state
+        entity_id:
+          - sensor.drucker_toner_cyan
+          - sensor.drucker_toner_magenta
+          - sensor.drucker_toner_gelb
+          - sensor.drucker_toner_schwarz
+        below: 10
+    actions:
+      - action: notify.mobile_app_iphone_lukas
+        data:
+          title: 🖨️ Toner fast leer
+          message: >-
+            {{ {'cyan': 'Cyan', 'magenta': 'Magenta', 'gelb': 'Gelb', 'schwarz': 'Schwarz'}[trigger.entity_id.split('_')[-1]] }}
+            ist bei {{ trigger.to_state.state }} %. Zeit, neuen Toner zu bestellen.
+
+  - id: stromzaehler_ueberlast
+    alias: Technik – Überlast am Stromzähler
+    description: Der Shelly 3EM meldet Überlast – Hinweis aufs Handy.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.stromzaehler_ueberlast
+        to: "on"
+    actions:
+      - action: notify.mobile_app_iphone_lukas
+        data:
+          title: ⚡ Überlast am Stromzähler
+          message: >-
+            Gerade werden {{ states('sensor.netzleistung_gesamt') | float(0) | round(0) | int }} W bezogen.
+            Läuft vielleicht zu viel gleichzeitig (Backofen, Wärmepumpe, Klimaanlage …)?
+
+  - id: sensoren_wartung
+    alias: Technik – Batterien und Funksensoren prüfen
+    description: >-
+      Täglich um 18 Uhr: Batterie eines Sensors unter 15 % oder ein Funksensor liefert keine Werte
+      (nicht erreichbar) -> ein Hinweis mit allen Geräten. Rauchmelder haben eine eigene Prüfung.
+    mode: single
+    triggers:
+      - trigger: time
+        at: "18:00:00"
+    variables:
+      batterien:
+        sensor.hue_dimmer_wohnzimmer_batterie: Hue-Dimmer Wohnzimmer
+        sensor.treppenhaus_bewegungsmelder_batterie: Bewegungsmelder Treppenhaus
+        sensor.gang_bewegungsmelder_batterie: Bewegungsmelder Gang
+        sensor.wohnzimmer_batterie: Klima Wohnzimmer
+        sensor.elternschlafzimmer_batterie: Klima Elternschlafzimmer
+        sensor.bad_batterie: Klima Bad
+        sensor.lukas_bett_batterie: Klima Lukas Bett
+        sensor.lukas_wohnzimmer_batterie: Klima Lukas
+      sensoren:
+        sensor.wohnzimmer_temperatur: Klima Wohnzimmer
+        sensor.elternschlafzimmer_temperatur: Klima Elternschlafzimmer
+        sensor.bad_temperatur: Klima Bad
+        sensor.lukas_bett_temperatur: Klima Lukas Bett
+        sensor.lukas_wohnzimmer_temperatur: Klima Lukas
+        binary_sensor.treppenhaus_bewegung: Bewegungsmelder Treppenhaus
+        binary_sensor.gang_bewegung: Bewegungsmelder Gang
+      probleme: >-
+        {%- set n = namespace(t=[]) -%}
+        {%- for e, name in batterien.items() if is_number(states(e)) and states(e) | float < 15 -%}
+          {%- set n.t = n.t + [name ~ ': Batterie ' ~ (states(e) | float | round(0) | int) ~ ' %'] -%}
+        {%- endfor -%}
+        {%- for e, name in sensoren.items() if states(e) in ['unavailable', 'unknown'] -%}
+          {%- set n.t = n.t + [name ~ ': nicht erreichbar'] -%}
+        {%- endfor -%}
+        {{ n.t }}
+    conditions:
+      - "{{ probleme | count > 0 }}"
+    actions:
+      - action: notify.mobile_app_iphone_lukas
+        data:
+          title: 🔋 Sensoren prüfen
+          message: "{{ probleme | join('\n') }}"
+          data:
+            tag: sensoren_wartung

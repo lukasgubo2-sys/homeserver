@@ -1,0 +1,6 @@
+[Unit]
+Description=Music Assistant starten/stoppen
+
+[Service]
+Type=oneshot
+ExecStart=%h/homeserver/music-assistant/tools/steuerung.sh

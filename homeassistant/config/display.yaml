@@ -1,0 +1,455 @@
+# Daten fuer das Wohnzimmer-Display (~/esphome/config/wohnzimmer-display.yaml).
+# Verlaeufe der letzten 24 h als kommagetrennte Liste (aelteste zuerst, leer = kein Wert),
+# Wettervorhersage in kompakter Form. Eingebunden ueber homeassistant: packages: in configuration.yaml.
+
+sensor:
+  # 10-Minuten-Mittel, damit kurze Spitzen (Wasserkocher) den Verlauf nicht verzerren
+  - platform: statistics
+    name: Netzleistung Mittel 10 min
+    unique_id: netzleistung_mittel_10min
+    entity_id: sensor.netzleistung_gesamt
+    state_characteristic: mean
+    max_age:
+      minutes: 10
+    sampling_size: 5000
+    precision: 0
+
+  # Balkonkraftwerk-Erzeugung (Detailseite "Bezug & Einspeisung" auf dem Display)
+  - platform: statistics
+    name: Balkonkraftwerk Mittel 10 min
+    unique_id: balkonkraftwerk_mittel_10min
+    entity_id: sensor.balkonkraftwerk_leistung
+    state_characteristic: mean
+    max_age:
+      minutes: 10
+    sampling_size: 5000
+    precision: 0
+
+  # dasselbe pro Phase (Detailseite "Phasen" auf dem Display)
+  - platform: statistics
+    name: Phase A Mittel 10 min
+    unique_id: phase_a_mittel_10min
+    entity_id: sensor.strom_phase_a_leistung
+    state_characteristic: mean
+    max_age:
+      minutes: 10
+    sampling_size: 5000
+    precision: 0
+  - platform: statistics
+    name: Phase B Mittel 10 min
+    unique_id: phase_b_mittel_10min
+    entity_id: sensor.strom_phase_b_leistung
+    state_characteristic: mean
+    max_age:
+      minutes: 10
+    sampling_size: 5000
+    precision: 0
+  - platform: statistics
+    name: Phase C Mittel 10 min
+    unique_id: phase_c_mittel_10min
+    entity_id: sensor.strom_phase_c_leistung
+    state_characteristic: mean
+    max_age:
+      minutes: 10
+    sampling_size: 5000
+    precision: 0
+
+template:
+  # Außenwerte unter festen Namen (Display-Firmware, Verläufe, simon42-Dashboard, Homepage nutzen
+  # sensor.aussen_*). Temperatur = Fühler am Außengerät der Wärmepumpe, Feuchte = Wettervorhersage
+  # (met.no). Der frühere Zigbee-Außensensor liegt seit 15.11.2026 als sensor.lukas_bett_* am Bett.
+  - sensor:
+      - name: Außen Temperatur
+        unique_id: aussen_temperatur_wp
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        state: "{{ states('sensor.waermepumpe_aussentemperatur') }}"
+        availability: "{{ is_number(states('sensor.waermepumpe_aussentemperatur')) }}"
+      - name: Außen Luftfeuchtigkeit
+        unique_id: aussen_luftfeuchtigkeit_wetter
+        device_class: humidity
+        state_class: measurement
+        unit_of_measurement: "%"
+        state: "{{ state_attr('weather.forecast_home', 'humidity') }}"
+        availability: "{{ is_number(state_attr('weather.forecast_home', 'humidity')) }}"
+  # Netzleistung: alle 10 min ein Wert, 144 Werte = 24 h (negativ = Einspeisung)
+  - trigger:
+      - trigger: time_pattern
+        minutes: "/10"
+    sensor:
+      - name: Display Verlauf Netz
+        unique_id: display_verlauf_netz
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          werte: >-
+            {%- set a = this.attributes.werte if this.attributes is defined and this.attributes.werte is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.netzleistung_mittel_10_min') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-144:] | join(',') }}
+          solar: >-
+            {%- set a = this.attributes.solar if this.attributes is defined and this.attributes.solar is defined else '' -%}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.balkonkraftwerk_mittel_10_min') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-144:] | join(',') }}
+
+  # Raeume: alle 15 min Temperatur und Feuchte, 96 Werte = 24 h
+  - trigger:
+      - trigger: time_pattern
+        minutes: "/15"
+    sensor:
+      - name: Display Verlauf wohnzimmer
+        unique_id: display_verlauf_wohnzimmer
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          t: >-
+            {%- set a = this.attributes.t if this.attributes is defined and this.attributes.t is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.wohnzimmer_temperatur') -%}
+            {%- set neu = ('%.1f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-96:] | join(',') }}
+          h: >-
+            {%- set a = this.attributes.h if this.attributes is defined and this.attributes.h is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.wohnzimmer_luftfeuchtigkeit') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-96:] | join(',') }}
+      - name: Display Verlauf lukas_wohnzimmer
+        unique_id: display_verlauf_lukas_wohnzimmer
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          t: >-
+            {%- set a = this.attributes.t if this.attributes is defined and this.attributes.t is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.lukas_wohnzimmer_temperatur') -%}
+            {%- set neu = ('%.1f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-96:] | join(',') }}
+          h: >-
+            {%- set a = this.attributes.h if this.attributes is defined and this.attributes.h is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.lukas_wohnzimmer_luftfeuchtigkeit') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-96:] | join(',') }}
+      - name: Display Verlauf elternschlafzimmer
+        unique_id: display_verlauf_elternschlafzimmer
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          t: >-
+            {%- set a = this.attributes.t if this.attributes is defined and this.attributes.t is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.elternschlafzimmer_temperatur') -%}
+            {%- set neu = ('%.1f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-96:] | join(',') }}
+          h: >-
+            {%- set a = this.attributes.h if this.attributes is defined and this.attributes.h is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.elternschlafzimmer_luftfeuchtigkeit') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-96:] | join(',') }}
+      - name: Display Verlauf bad
+        unique_id: display_verlauf_bad
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          t: >-
+            {%- set a = this.attributes.t if this.attributes is defined and this.attributes.t is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.bad_temperatur') -%}
+            {%- set neu = ('%.1f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-96:] | join(',') }}
+          h: >-
+            {%- set a = this.attributes.h if this.attributes is defined and this.attributes.h is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.bad_luftfeuchtigkeit') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-96:] | join(',') }}
+      - name: Display Verlauf aussen
+        unique_id: display_verlauf_aussen
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          t: >-
+            {%- set a = this.attributes.t if this.attributes is defined and this.attributes.t is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.waermepumpe_aussentemperatur') -%}
+            {%- set neu = ('%.1f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-96:] | join(',') }}
+          h: >-
+            {%- set a = this.attributes.h if this.attributes is defined and this.attributes.h is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.aussen_luftfeuchtigkeit') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-96:] | join(',') }}
+
+  # Raeume Woche: jede volle Stunde Temperatur und Feuchte, 168 Werte = 7 Tage
+  - trigger:
+      - trigger: time_pattern
+        minutes: 0
+    sensor:
+      - name: Display Woche wohnzimmer
+        unique_id: display_woche_wohnzimmer
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          t: >-
+            {%- set a = this.attributes.t if this.attributes is defined and this.attributes.t is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.wohnzimmer_temperatur') -%}
+            {%- set neu = ('%.1f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          h: >-
+            {%- set a = this.attributes.h if this.attributes is defined and this.attributes.h is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.wohnzimmer_luftfeuchtigkeit') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+      - name: Display Woche lukas_wohnzimmer
+        unique_id: display_woche_lukas_wohnzimmer
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          t: >-
+            {%- set a = this.attributes.t if this.attributes is defined and this.attributes.t is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.lukas_wohnzimmer_temperatur') -%}
+            {%- set neu = ('%.1f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          h: >-
+            {%- set a = this.attributes.h if this.attributes is defined and this.attributes.h is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.lukas_wohnzimmer_luftfeuchtigkeit') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+      - name: Display Woche elternschlafzimmer
+        unique_id: display_woche_elternschlafzimmer
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          t: >-
+            {%- set a = this.attributes.t if this.attributes is defined and this.attributes.t is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.elternschlafzimmer_temperatur') -%}
+            {%- set neu = ('%.1f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          h: >-
+            {%- set a = this.attributes.h if this.attributes is defined and this.attributes.h is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.elternschlafzimmer_luftfeuchtigkeit') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+      - name: Display Woche bad
+        unique_id: display_woche_bad
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          t: >-
+            {%- set a = this.attributes.t if this.attributes is defined and this.attributes.t is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.bad_temperatur') -%}
+            {%- set neu = ('%.1f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          h: >-
+            {%- set a = this.attributes.h if this.attributes is defined and this.attributes.h is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.bad_luftfeuchtigkeit') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+      - name: Display Woche aussen
+        unique_id: display_woche_aussen
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          t: >-
+            {%- set a = this.attributes.t if this.attributes is defined and this.attributes.t is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.waermepumpe_aussentemperatur') -%}
+            {%- set neu = ('%.1f' | format(v | float)) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          h: >-
+            {%- set a = this.attributes.h if this.attributes is defined and this.attributes.h is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.aussen_luftfeuchtigkeit') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+
+  # Phasen: alle 10 min das 10-Minuten-Mittel, 144 Werte = 24 h (negativ = Einspeisung)
+  - trigger:
+      - trigger: time_pattern
+        minutes: "/10"
+    sensor:
+      - name: Display Verlauf Phasen
+        unique_id: display_verlauf_phasen
+        icon: mdi:chart-bar
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          a: >-
+            {%- set a = this.attributes.a if this.attributes is defined and this.attributes.a is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.phase_a_mittel_10_min') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-144:] | join(',') }}
+          b: >-
+            {%- set a = this.attributes.b if this.attributes is defined and this.attributes.b is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.phase_b_mittel_10_min') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-144:] | join(',') }}
+          c: >-
+            {%- set a = this.attributes.c if this.attributes is defined and this.attributes.c is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.phase_c_mittel_10_min') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-144:] | join(',') }}
+
+  # Energie, 7 Tage: jede volle Stunde die mittlere Leistung der letzten Stunde in W,
+  # berechnet aus den kWh-Zaehlern (genauer als Einzelwerte), 168 Werte.
+  # z_* merkt sich den Zaehlerstand der letzten Stunde fuer die Differenz.
+  - trigger:
+      - trigger: time_pattern
+        minutes: 0
+    sensor:
+      - name: Display Woche Energie
+        unique_id: display_woche_energie
+        icon: mdi:chart-bar
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          z_bezug: "{{ states('sensor.netzbezug') }}"
+          z_einsp: "{{ states('sensor.einspeisung') }}"
+          z_solar: "{{ states('sensor.balkonkraftwerk_energie') }}"
+          solar: >-
+            {%- set a = this.attributes.solar if this.attributes is defined and this.attributes.solar is defined else '' -%}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set o = this.attributes.z_solar if this.attributes is defined and this.attributes.z_solar is defined else none -%}
+            {%- set c = states('sensor.balkonkraftwerk_energie') -%}
+            {%- set d = ((c | float - o | float) * 1000) if (is_number(c) and is_number(o) and c | float >= o | float) else none -%}
+            {%- set neu = (d | round(0) | int | string) if d is not none else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          z_a_b: "{{ states('sensor.strom_phase_a_bezug') }}"
+          z_a_e: "{{ states('sensor.strom_phase_a_einspeisung') }}"
+          z_b_b: "{{ states('sensor.strom_phase_b_bezug') }}"
+          z_b_e: "{{ states('sensor.strom_phase_b_einspeisung') }}"
+          z_c_b: "{{ states('sensor.strom_phase_c_bezug') }}"
+          z_c_e: "{{ states('sensor.strom_phase_c_einspeisung') }}"
+          bezug: >-
+            {%- set a = this.attributes.bezug if this.attributes is defined and this.attributes.bezug is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set o = this.attributes.z_bezug if this.attributes is defined and this.attributes.z_bezug is defined else none -%}
+            {%- set c = states('sensor.netzbezug') -%}
+            {%- set d_z_bezug = ((c | float - o | float) * 1000) if (is_number(c) and is_number(o) and c | float >= o | float) else none -%}
+            {%- set neu = (d_z_bezug | round(0) | int | string) if d_z_bezug is not none else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          einsp: >-
+            {%- set a = this.attributes.einsp if this.attributes is defined and this.attributes.einsp is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set o = this.attributes.z_einsp if this.attributes is defined and this.attributes.z_einsp is defined else none -%}
+            {%- set c = states('sensor.einspeisung') -%}
+            {%- set d_z_einsp = ((c | float - o | float) * 1000) if (is_number(c) and is_number(o) and c | float >= o | float) else none -%}
+            {%- set neu = (d_z_einsp | round(0) | int | string) if d_z_einsp is not none else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          a: >-
+            {%- set a = this.attributes.a if this.attributes is defined and this.attributes.a is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set o = this.attributes.z_a_b if this.attributes is defined and this.attributes.z_a_b is defined else none -%}
+            {%- set c = states('sensor.strom_phase_a_bezug') -%}
+            {%- set d_z_a_b = ((c | float - o | float) * 1000) if (is_number(c) and is_number(o) and c | float >= o | float) else none -%}
+            {%- set o = this.attributes.z_a_e if this.attributes is defined and this.attributes.z_a_e is defined else none -%}
+            {%- set c = states('sensor.strom_phase_a_einspeisung') -%}
+            {%- set d_z_a_e = ((c | float - o | float) * 1000) if (is_number(c) and is_number(o) and c | float >= o | float) else none -%}
+            {%- set neu = ((d_z_a_b - d_z_a_e) | round(0) | int | string) if (d_z_a_b is not none and d_z_a_e is not none) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          b: >-
+            {%- set a = this.attributes.b if this.attributes is defined and this.attributes.b is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set o = this.attributes.z_b_b if this.attributes is defined and this.attributes.z_b_b is defined else none -%}
+            {%- set c = states('sensor.strom_phase_b_bezug') -%}
+            {%- set d_z_b_b = ((c | float - o | float) * 1000) if (is_number(c) and is_number(o) and c | float >= o | float) else none -%}
+            {%- set o = this.attributes.z_b_e if this.attributes is defined and this.attributes.z_b_e is defined else none -%}
+            {%- set c = states('sensor.strom_phase_b_einspeisung') -%}
+            {%- set d_z_b_e = ((c | float - o | float) * 1000) if (is_number(c) and is_number(o) and c | float >= o | float) else none -%}
+            {%- set neu = ((d_z_b_b - d_z_b_e) | round(0) | int | string) if (d_z_b_b is not none and d_z_b_e is not none) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          c: >-
+            {%- set a = this.attributes.c if this.attributes is defined and this.attributes.c is defined else '' -%}
+            {#- HA wandelt einzelne Werte/Listen automatisch in Zahl/Liste um -> immer als Text weiterverarbeiten -#}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set o = this.attributes.z_c_b if this.attributes is defined and this.attributes.z_c_b is defined else none -%}
+            {%- set c = states('sensor.strom_phase_c_bezug') -%}
+            {%- set d_z_c_b = ((c | float - o | float) * 1000) if (is_number(c) and is_number(o) and c | float >= o | float) else none -%}
+            {%- set o = this.attributes.z_c_e if this.attributes is defined and this.attributes.z_c_e is defined else none -%}
+            {%- set c = states('sensor.strom_phase_c_einspeisung') -%}
+            {%- set d_z_c_e = ((c | float - o | float) * 1000) if (is_number(c) and is_number(o) and c | float >= o | float) else none -%}
+            {%- set neu = ((d_z_c_b - d_z_c_e) | round(0) | int | string) if (d_z_c_b is not none and d_z_c_e is not none) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+
+  # Wettervorhersage: Tage = "Tag;Zustand;max;min;Regen mm|...", Stunden = "HH;Zustand;Temp;Regen mm|..." (alle 3 h)
+  - trigger:
+      - trigger: time_pattern
+        minutes: "/30"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    action:
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.forecast_home
+        data:
+          type: daily
+        response_variable: tage
+      - action: weather.get_forecasts
+        target:
+          entity_id: weather.forecast_home
+        data:
+          type: hourly
+        response_variable: stunden
+    sensor:
+      - name: Display Wetter
+        unique_id: display_wetter
+        icon: mdi:weather-partly-cloudy
+        state: "{{ states('weather.forecast_home') }}"
+        attributes:
+          tage: >-
+            {%- set wt = ['Mo','Di','Mi','Do','Fr','Sa','So'] -%}
+            {%- for f in tage['weather.forecast_home'].forecast[:5] -%}
+            {{ 'Heute' if loop.first else wt[as_local(as_datetime(f.datetime)).weekday()] }};{{ f.condition }};{{ f.temperature | round(0) | int }};{{ f.templow | default(f.temperature) | round(0) | int }};{{ f.precipitation | default(0) | round(1) }}{{ '|' if not loop.last }}
+            {%- endfor -%}
+          stunden: >-
+            {%- set h = stunden['weather.forecast_home'].forecast -%}
+            {%- for i in range(1, 25, 3) if i < h | count -%}
+            {%- set f = h[i] -%}
+            {{ as_local(as_datetime(f.datetime)).strftime('%H') }};{{ f.condition }};{{ f.temperature | round(0) | int }};{{ f.precipitation | default(0) | round(1) }}{{ '|' if not loop.last }}
+            {%- endfor -%}

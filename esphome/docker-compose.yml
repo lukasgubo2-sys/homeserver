@@ -1,0 +1,20 @@
+# ESPHome: baut und aktualisiert die Firmware fuer ESP32-Geraete (z.B. Wohnzimmer-Display)
+# Weboberflaeche: http://192.168.178.140:6052  (Login: admin, Passwort in .env)
+services:
+  esphome:
+    container_name: esphome
+    image: ghcr.io/esphome/esphome:stable
+    restart: unless-stopped
+    logging:            # Docker-Log begrenzen (max. 3 x 10 MB)
+      options:
+        max-size: "10m"
+        max-file: "3"
+    network_mode: host
+    environment:
+      USERNAME: admin
+      PASSWORD: ${ESPHOME_PASSWORD}
+      ESPHOME_DASHBOARD_USE_PING: "true"
+    cpus: 4          # beim Kompilieren nicht alle Kerne/RAM belegen
+    volumes:
+      - ./config:/config:Z
+      - ./cache:/root/.cache:Z   # Compiler-Werkzeuge (2 GB), ueberstehen so Container-Updates

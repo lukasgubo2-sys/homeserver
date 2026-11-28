@@ -1,0 +1,111 @@
+# Kalender auf dem Wohnzimmer-Display: nächste Termine aller Kalender, Punkte für die
+# Monatsansicht und die Kacheln der Startseite (Müll, Geburtstag; "termin" wird derzeit nicht angezeigt).
+# Makros in custom_templates/display.jinja. Kategorien: m Müll, g Geburtstag, s Sport,
+# f Formel 1, r MotoGP, b FC Bayern, h Feiertag, k Familie.
+
+template:
+  - trigger:
+      - trigger: time_pattern
+        minutes: "/10"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    action:
+      - action: calendar.get_events
+        target:
+          entity_id:
+            - calendar.familie
+            - calendar.geburtstage
+            - calendar.mullabfuhr
+            - calendar.sport
+            - calendar.formel_1
+            - calendar.motogp
+            - calendar.fc_bayern
+            - calendar.feiertage
+        data:
+          start_date_time: "{{ today_at().replace(day=1).isoformat() }}"
+          duration:
+            days: 75
+        response_variable: kal
+      - variables:
+          # alle Termine als Liste, nach Beginn sortiert: s Beginn, e Ende, t Titel, k Kategorie
+          alle: >-
+            {%- from 'display.jinja' import kategorie, zeigen -%}
+            {%- set ns = namespace(l=[]) -%}
+            {%- for cal, r in kal.items() -%}
+              {%- set k = kategorie(cal) -%}
+              {%- for e in r.events if zeigen(e.summary, k) == 'ja' -%}
+                {%- set ns.l = ns.l + [{'s': e.start, 'e': e.end, 't': e.summary, 'k': k}] -%}
+              {%- endfor -%}
+            {%- endfor -%}
+            {{ ns.l | sort(attribute='s') | to_json }}
+          # noch nicht vorbei (ganztägig: Ende ist exklusiv)
+          kommend: >-
+            {%- set heute = now().date().isoformat() -%}
+            {%- set ns = namespace(l=[]) -%}
+            {%- for e in alle -%}
+              {%- if ('T' in e.e and as_datetime(e.e) > now()) or ('T' not in e.e and e.e > heute) -%}
+                {%- set ns.l = ns.l + [e] -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {{ ns.l | to_json }}
+    sensor:
+      - name: Display Kalender
+        unique_id: display_kalender
+        icon: mdi:calendar
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          # die nächsten 7 Termine: "Tag;Uhrzeit;Titel;Kategorie|..."
+          liste: >-
+            {%- from 'display.jinja' import titel_kurz, tag_text -%}
+            {%- for e in kommend[:7] -%}
+              {%- set tag = tag_text(e.s) if e.s[:10] >= now().date().isoformat() else 'bis ' ~ tag_text(((strptime(e.e[:10], '%Y-%m-%d') - timedelta(days=0 if 'T' in e.e else 1)).date()) | string) -%}
+              {{ tag }};{{ e.s[11:16] if 'T' in e.s else '' }};{{ titel_kurz(e.t, e.k, e.s[:4] | int) | replace(';', ',') | replace('|', '/') }};{{ e.k }}{{ '|' if not loop.last }}
+            {%- endfor -%}
+          # Monatsansicht: "Jahr;Monat;Wochentag des 1. (0 = Mo);Tage im Monat;heute"
+          monat: >-
+            {%- set erster = today_at().replace(day=1) -%}
+            {%- set naechster = (erster + timedelta(days=32)).replace(day=1) -%}
+            {{ erster.year }};{{ erster.month }};{{ erster.weekday() }};{{ (naechster - erster).days }};{{ now().day }}
+          monat_titel: >-
+            {{ ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][now().month - 1] }} {{ now().year }}
+          # je Tag des Monats die Kategorien der Termine (max. 3), Tage durch Komma getrennt
+          tage: >-
+            {%- set erster = today_at().replace(day=1).date() -%}
+            {%- set n = ((erster + timedelta(days=32)).replace(day=1) - erster).days -%}
+            {%- set ns = namespace(t=[''] * n) -%}
+            {%- for e in alle -%}
+              {%- set von = strptime(e.s[:10], '%Y-%m-%d').date() -%}
+              {%- set bis = strptime(e.e[:10], '%Y-%m-%d').date() if 'T' not in e.e else von + timedelta(days=1) -%}
+              {%- for i in range([(bis - von).days, 1] | max) -%}
+                {%- set d = von + timedelta(days=i) -%}
+                {%- if d.year == erster.year and d.month == erster.month -%}
+                  {%- set j = d.day - 1 -%}
+                  {%- if e.k not in ns.t[j] and ns.t[j] | length < 3 -%}
+                    {%- set ns.t = ns.t[:j] + [ns.t[j] ~ e.k] + ns.t[j + 1:] -%}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endfor -%}
+            {{ ns.t | join(',') }}
+          # Kacheln der Startseite: "Haupttext|Untertext|Kategorie"
+          muell: >-
+            {%- from 'display.jinja' import tag_text, in_tagen -%}
+            {%- set m = kommend | selectattr('k', 'eq', 'm') | list -%}
+            {%- if m -%}
+              {%- set tag = m | selectattr('s', 'search', '^' ~ m[0].s[:10]) | map(attribute='t') | map('replace', ' (Problemmüll)', '') | join(' + ') -%}
+              {{ tag }}|{{ tag_text(m[0].s) }} · {{ in_tagen(m[0].s) }}{{ ' · ' ~ m[0].s[11:16] ~ ' Uhr' if 'T' in m[0].s else '' }}|m
+            {%- else -%}keine Termine|Kalender leer|m{%- endif -%}
+          geburtstag: >-
+            {%- from 'display.jinja' import titel_kurz, tag_text, in_tagen -%}
+            {%- set g = kommend | selectattr('k', 'eq', 'g') | list -%}
+            {%- if g -%}
+              {{ titel_kurz(g[0].t, 'g', g[0].s[:4] | int) }}|{{ tag_text(g[0].s) }} · {{ in_tagen(g[0].s) }}|g
+            {%- else -%}keine Geburtstage|in den nächsten Wochen|g{%- endif -%}
+          termin: >-
+            {%- from 'display.jinja' import titel_kurz, tag_text -%}
+            {%- set t = kommend | rejectattr('k', 'in', ['m', 'g']) | list -%}
+            {%- if t -%}
+              {{ titel_kurz(t[0].t, t[0].k, t[0].s[:4] | int) }}|{{ tag_text(t[0].s) }}{{ ' · ' ~ t[0].s[11:16] ~ ' Uhr' if 'T' in t[0].s else '' }}|{{ t[0].k }}
+            {%- else -%}keine Termine|in den nächsten Wochen|k{%- endif -%}

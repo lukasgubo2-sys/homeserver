@@ -1,0 +1,207 @@
+# Wärmepumpe (Viessmann Vitocal 250-A) über die Integration "Viessmann ViCare" (Oberfläche, Cloud).
+# Abfragelimit im kostenlosen Viessmann-Zugang: 1450 Abfragen pro 24 h (und 120 pro 10 min), sonst 24 h Sperre.
+# Die Integration würde alle 60 s abfragen (= 1440/Tag, zu knapp, weil ViCare-App und Neustarts mitzählen).
+# Deshalb ist "Abfragen aktivieren" in den Systemoptionen der Integration AUS und diese Automation
+# aktualisiert alle 2 Minuten (= 720/Tag). Nur die Sensoren laufen in der Integration über eine gemeinsame Abfrage;
+# Binärsensoren, Heizkreise, Warmwasser, Zahlen und Auswahl fragen sich selbst ab. Sie werden direkt danach
+# aktualisiert und nutzen den 60-s-Zwischenspeicher der Integration (keine zusätzliche Abfrage bei Viessmann).
+
+automation:
+  - id: waermepumpe_aktualisieren
+    alias: Wärmepumpe aktualisieren (alle 2 min)
+    description: Ersetzt die 60-s-Abfrage der ViCare-Integration, damit das Viessmann-Tageslimit nicht erreicht wird.
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/2"
+    actions:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.waermepumpe_aussentemperatur
+      - action: homeassistant.update_entity
+        target:
+          entity_id: >-
+            {{ integration_entities('vicare') | reject('match', 'sensor\\.|button\\.')
+               | select('in', states | map(attribute='entity_id') | list) | list }}
+
+# Daten für das Wohnzimmer-Display (Kachel auf der Klima-Seite + Seite "heizung"), ein Attribut, durch ";" getrennt:
+# 0 Verdichter-Phase, 1 Verdichter an (1/0), 2 Leistung W, 3 Außen °C, 4 Vorlauf Heizkörper, 5 Vorlauf Fußbodenheizung,
+# 6 Pumpe Heizkörper (1/0), 7 Pumpe Fußbodenheizung (1/0), 8 Warmwasser ist, 9 Warmwasser soll, 10 Einmal-Aufheizen (1/0),
+# 11 Jahresarbeitszahl, 12 Programm Heizkörper, 13 Programm Fußbodenheizung, 14 Strom diesen Monat kWh, 15 erreichbar (1/0),
+# 16 Kompressorstarts letzte 24 h, 17 Kompressor-Laufzeit letzte 24 h (Stunden)
+template:
+  - sensor:
+      - name: Display Wärmepumpe
+        unique_id: display_waermepumpe
+        icon: mdi:heat-pump
+        state: "{{ states('binary_sensor.waermepumpe_kompressor') }}"
+        attributes:
+          daten: >-
+            {%- macro z(e, f='%.1f') -%}{%- set v = states(e) -%}{{ (f | format(v | float)) if is_number(v) else '' }}{%- endmacro -%}
+            {%- macro b(e) -%}{{ '1' if is_state(e, 'on') else '0' }}{%- endmacro -%}
+            {%- set monat = states('sensor.waermepumpe_heizung_stromverbrauch_diesen_monat') | float(0)
+                          + states('sensor.waermepumpe_ww_stromverbrauch_diesen_monat') | float(0) -%}
+            {%- set da = states('sensor.waermepumpe_aussentemperatur') not in ['unavailable', 'unknown'] -%}
+            {{ states('sensor.waermepumpe_kompressor_phase') }};{{ b('binary_sensor.waermepumpe_kompressor') }};
+            {{- z('sensor.waermepumpe_wechselrichter_leistung', '%.0f') }};{{ z('sensor.waermepumpe_aussentemperatur') }};
+            {{- z('sensor.waermepumpe_heizkoerper_vorlauftemperatur') }};{{ z('sensor.waermepumpe_fussbodenheizung_vorlauftemperatur') }};
+            {{- b('binary_sensor.waermepumpe_heizkoerper_pumpe') }};{{ b('binary_sensor.waermepumpe_fussbodenheizung_pumpe') }};
+            {{- z('sensor.waermepumpe_ww_speichertemperatur') }};{{ z('number.waermepumpe_ww_temperatur', '%.0f') }};
+            {{- b('binary_sensor.waermepumpe_einmalige_ladung') }};{{ z('sensor.waermepumpe_saisonale_arbeitszahl') }};
+            {{- state_attr('climate.heizkoerper', 'preset_mode') or '' }};{{ state_attr('climate.fussbodenheizung', 'preset_mode') or '' }};
+            {{- '%.0f' | format(monat) }};{{ '1' if da else '0' }}
+            {{- ';' }}{{ z('sensor.waermepumpe_kompressorstarts_24_h', '%.0f') }};{{ z('sensor.waermepumpe_kompressor_laufzeit_24_h') }}
+
+  # Laufzeit je Start: Stunden am Stück im Mittel (letzte 24 h). Läuft er durch (0 Starts), ist es die ganze Laufzeit.
+  - sensor:
+      - name: Wärmepumpe Laufzeit je Start (24 h)
+        unique_id: waermepumpe_kompressor_laufzeit_je_start_24_h
+        default_entity_id: sensor.waermepumpe_kompressor_laufzeit_je_start_24_h
+        icon: mdi:timer-outline
+        unit_of_measurement: h
+        state_class: measurement
+        state: >-
+          {%- set s = states('sensor.waermepumpe_kompressorstarts_24_h') | float(-1) -%}
+          {%- set h = states('sensor.waermepumpe_kompressor_laufzeit_24_h') | float(-1) -%}
+          {{ (h / ([s, 1] | max)) | round(1) if s >= 0 and h >= 0 else none }}
+
+  # Verläufe für die Display-Seite "Wärmepumpe – Verlauf" (Listen mit Komma, ältester Wert zuerst):
+  # k = Anteil Kompressor an (%), p = mittlere Leistung (W), s = Kompressorstarts im Abschnitt.
+  # z_s merkt sich den Zählerstand vom letzten Mal für die Differenz.
+  # 24 h: alle 10 min (144 Werte)
+  - trigger:
+      - trigger: time_pattern
+        minutes: "/10"
+    sensor:
+      - name: Display Verlauf Wärmepumpe
+        unique_id: display_verlauf_waermepumpe
+        default_entity_id: sensor.display_verlauf_waermepumpe
+        icon: mdi:chart-line
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          z_s: &zs >-
+            {%- set c = states('sensor.waermepumpe_kompressor_starts') -%}
+            {{ c if is_number(c) else (this.attributes.z_s if this.attributes is defined and this.attributes.z_s is defined else '') }}
+          k: >-
+            {%- set a = this.attributes.k if this.attributes is defined and this.attributes.k is defined else '' -%}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.waermepumpe_kompressor_anteil_10_min') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-144:] | join(',') }}
+          p: >-
+            {%- set a = this.attributes.p if this.attributes is defined and this.attributes.p is defined else '' -%}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.waermepumpe_leistung_mittel_10_min') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-144:] | join(',') }}
+          s: >-
+            {%- set a = this.attributes.s if this.attributes is defined and this.attributes.s is defined else '' -%}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set o = this.attributes.z_s if this.attributes is defined and this.attributes.z_s is defined else none -%}
+            {%- set c = states('sensor.waermepumpe_kompressor_starts') -%}
+            {%- set neu = ((c | int - o | int) | string) if (is_number(c) and is_number(o) and c | int >= o | int) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-144:] | join(',') }}
+  # 7 Tage: jede volle Stunde (168 Werte)
+  - trigger:
+      - trigger: time_pattern
+        minutes: 0
+    sensor:
+      - name: Display Woche Wärmepumpe
+        unique_id: display_woche_waermepumpe
+        default_entity_id: sensor.display_woche_waermepumpe
+        icon: mdi:chart-bar
+        state: "{{ now().strftime('%H:%M') }}"
+        attributes:
+          z_s: *zs
+          k: >-
+            {%- set a = this.attributes.k if this.attributes is defined and this.attributes.k is defined else '' -%}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.waermepumpe_kompressor_anteil_1_h') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          p: >-
+            {%- set a = this.attributes.p if this.attributes is defined and this.attributes.p is defined else '' -%}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set v = states('sensor.waermepumpe_leistung_mittel_1_h') -%}
+            {%- set neu = (v | float | round(0) | int | string) if is_number(v) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+          s: >-
+            {%- set a = this.attributes.s if this.attributes is defined and this.attributes.s is defined else '' -%}
+            {%- set alt = (a | join(',')) if (a is iterable and a is not string) else ('' if a is none else a | string) -%}
+            {%- set o = this.attributes.z_s if this.attributes is defined and this.attributes.z_s is defined else none -%}
+            {%- set c = states('sensor.waermepumpe_kompressor_starts') -%}
+            {%- set neu = ((c | int - o | int) | string) if (is_number(c) and is_number(o) and c | int >= o | int) else '' -%}
+            {{ ((alt.split(',') if alt else []) + [neu])[-168:] | join(',') }}
+
+# ---------- Analyse Kompressor (nur messen, keine Steuerung) ----------
+# Jeder Kompressorstart verschleißt; gut ist: wenige Starts, lange Laufzeiten am Stück.
+# Fenster "letzte 24 h" (gleitend) statt "seit 0 Uhr": der Wert ist zu jeder Uhrzeit vergleichbar.
+# Die Namen sind ohne Umlaut, damit die Entitäts-IDs "waermepumpe_..." lauten; der Anzeigename kommt aus customize.
+homeassistant:
+  customize:
+    sensor.waermepumpe_kompressorstarts_24_h:
+      friendly_name: Wärmepumpe Kompressorstarts 24 h
+    sensor.waermepumpe_kompressor_laufzeit_24_h:
+      friendly_name: Wärmepumpe Kompressor-Laufzeit 24 h
+
+# Starts = Zählerstand jetzt minus Zählerstand vor 24 h (aus der HA-Datenbank, zählt auch Starts zwischen zwei Abfragen)
+sql:
+  - name: Waermepumpe Kompressorstarts 24 h
+    unique_id: waermepumpe_kompressorstarts_24_h
+    icon: mdi:counter
+    state_class: measurement
+    column: starts
+    query: >-
+      WITH z AS (
+        SELECT s.last_updated_ts AS ts, CAST(s.state AS INTEGER) AS v
+        FROM states s JOIN states_meta m ON s.metadata_id = m.metadata_id
+        WHERE m.entity_id = 'sensor.waermepumpe_kompressor_starts' AND s.state GLOB '[0-9]*'
+      )
+      SELECT (SELECT v FROM z ORDER BY ts DESC LIMIT 1)
+           - COALESCE((SELECT v FROM z WHERE ts <= CAST(strftime('%s', 'now') AS REAL) - 86400 ORDER BY ts DESC LIMIT 1),
+                      (SELECT v FROM z ORDER BY ts LIMIT 1)) AS starts
+
+sensor:
+  - platform: history_stats
+    name: Waermepumpe Kompressor-Laufzeit 24 h
+    unique_id: waermepumpe_kompressor_laufzeit_24_h
+    entity_id: binary_sensor.waermepumpe_kompressor
+    state: "on"
+    type: time
+    start: "{{ now() - timedelta(hours=24) }}"
+    end: "{{ now() }}"
+  # Hilfswerte für die Display-Diagramme (nicht in der Datenbank, siehe recorder in configuration.yaml)
+  - platform: history_stats
+    name: waermepumpe_kompressor_anteil_10_min
+    unique_id: waermepumpe_kompressor_anteil_10_min
+    entity_id: binary_sensor.waermepumpe_kompressor
+    state: "on"
+    type: ratio
+    start: "{{ now() - timedelta(minutes=10) }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: waermepumpe_kompressor_anteil_1_h
+    unique_id: waermepumpe_kompressor_anteil_1_h
+    entity_id: binary_sensor.waermepumpe_kompressor
+    state: "on"
+    type: ratio
+    start: "{{ now() - timedelta(hours=1) }}"
+    end: "{{ now() }}"
+  - platform: statistics
+    name: waermepumpe_leistung_mittel_10_min
+    unique_id: waermepumpe_leistung_mittel_10_min
+    entity_id: sensor.waermepumpe_wechselrichter_leistung
+    state_characteristic: average_step
+    max_age:
+      minutes: 10
+    keep_last_sample: true
+    precision: 0
+  - platform: statistics
+    name: waermepumpe_leistung_mittel_1_h
+    unique_id: waermepumpe_leistung_mittel_1_h
+    entity_id: sensor.waermepumpe_wechselrichter_leistung
+    state_characteristic: average_step
+    max_age:
+      hours: 1
+    keep_last_sample: true
+    precision: 0

@@ -1,0 +1,33 @@
+# Werbeblocker (AdGuard Home, ~/homeserver/adguard): Pause-Knopf fuer Dashboards und Wohnzimmer-Display.
+# Die Pause laeuft in AdGuard selbst ab (Parameter "duration"), deshalb schaltet sich der
+# Blocker auch dann wieder ein, wenn Home Assistant zwischendurch neu startet.
+rest_command:
+  adguard_pausieren:
+    url: http://192.168.178.140:3002/control/protection
+    method: POST
+    username: admin
+    password: !secret adguard_password
+    content_type: application/json
+    payload: '{"enabled": false, "duration": {{ (minuten | int(30)) * 60000 }}}'
+
+script:
+  werbeblocker_pausieren:
+    alias: Werbeblocker 30 Minuten pausieren
+    icon: mdi:shield-off-outline
+    mode: restart
+    fields:
+      minuten:
+        description: Dauer der Pause in Minuten
+        default: 30
+        selector:
+          number:
+            min: 5
+            max: 240
+            unit_of_measurement: min
+    sequence:
+      - action: rest_command.adguard_pausieren
+        data:
+          minuten: "{{ minuten | default(30) }}"
+      - action: homeassistant.update_entity
+        target:
+          entity_id: switch.adguard_home_schutz

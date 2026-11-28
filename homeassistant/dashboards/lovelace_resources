@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace_resources",
+  "data": {
+    "items": [
+      {
+        "id": "c82af5baaac94803be619790cafd5178",
+        "url": "/local/community/simon42-dashboard-strategy/simon42-dashboard-strategy.js?v=1069022174-v1.4.2",
+        "type": "module"
+      },
+      {
+        "id": "b48d6ba7bf624ca2b4ff93ca2b9ba055",
+        "url": "/local/community/mini-graph-card/mini-graph-card-bundle.js?v=1512800620130",
+        "type": "module"
+      }
+    ]
+  }
+}

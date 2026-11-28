@@ -1,0 +1,72 @@
+- Zuhause:
+    - Home Assistant:
+        icon: home-assistant.svg
+        href: http://192.168.178.140:8123
+        description: Smart Home
+        siteMonitor: http://192.168.178.140:8123/manifest.json
+        widget:
+          type: homeassistant
+          url: http://192.168.178.140:8123
+          key: "{{HOMEPAGE_VAR_HA_TOKEN}}"
+          custom:
+            - state: sensor.netzleistung_gesamt
+              label: Netz
+            - state: sensor.aussen_temperatur
+              label: Draußen
+            - template: "{{ states.light | selectattr('state','equalto','on') | list | count }}"
+              label: Lichter an
+    - Grafana:
+        icon: grafana.svg
+        href: http://192.168.178.140:3000
+        description: Messdaten & Verläufe
+        siteMonitor: http://192.168.178.140:3000/api/health
+    - ESPHome:
+        icon: esphome.svg
+        href: http://192.168.178.140:6052
+        description: Wohnzimmer-Display
+        siteMonitor: http://192.168.178.140:6052
+
+- Medien:
+    - Jellyfin:
+        icon: jellyfin.svg
+        href: http://192.168.178.140:8096
+        description: Filme, Serien, Musik
+        siteMonitor: http://192.168.178.140:8096/health
+        widget:
+          type: jellyfin
+          url: http://192.168.178.140:8096
+          key: "{{HOMEPAGE_VAR_JELLYFIN_KEY}}"
+          version: 2   # neue Jellyfin-API (ab 10.11: Authorization-Header statt /emby/...?api_key=)
+          enableBlocks: true
+          enableNowPlaying: true
+    - Music Assistant:
+        icon: music-assistant.svg
+        href: http://192.168.178.140:8095
+        description: Spotify & Radio auf Musikanlage und Fernseher
+        siteMonitor: http://192.168.178.140:8095/info
+
+- Netzwerk & System:
+    - AdGuard Home:
+        icon: adguard-home.svg
+        href: http://192.168.178.140:3002
+        description: Werbeblocker
+        siteMonitor: http://192.168.178.140:3002/login.html
+        widget:
+          type: adguard
+          url: http://192.168.178.140:3002
+          username: "{{HOMEPAGE_VAR_ADGUARD_USER}}"
+          password: "{{HOMEPAGE_VAR_ADGUARD_PASS}}"
+    - Uptime Kuma:
+        icon: uptime-kuma.svg
+        href: http://192.168.178.140:3001
+        description: Überwachung & Alarme
+        siteMonitor: http://192.168.178.140:3001
+    - Fritzbox:
+        icon: avm-fritzbox.png
+        href: http://192.168.178.1
+        description: Router
+        siteMonitor: http://192.168.178.1
+    - Tailscale:
+        icon: tailscale.svg
+        href: https://login.tailscale.com/admin/machines
+        description: Fernzugriff von unterwegs

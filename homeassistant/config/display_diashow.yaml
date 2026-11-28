@@ -1,0 +1,26 @@
+# Diashow auf dem Wohnzimmer-Display: Fotos aus ~/fotos/Bilderrahmen (Netzlaufwerk "Fotos",
+# Ordner "Bilderrahmen"). diashow/umwandeln.py rechnet sie alle 5 Minuten auf 800x480 um
+# (Ablage /config/www/diashow -> http://192.168.178.140:8123/local/diashow/...).
+
+input_number:
+  diashow_sekunden:
+    name: Diashow – Sekunden pro Foto
+    icon: mdi:timer-outline
+    min: 10
+    max: 600
+    step: 5
+    unit_of_measurement: s
+    mode: box
+
+command_line:
+  - sensor:
+      name: Diashow Fotos
+      unique_id: diashow_fotos
+      icon: mdi:image-multiple
+      command: "python3 /config/diashow/umwandeln.py"
+      command_timeout: 180
+      scan_interval: 300
+      value_template: "{{ value_json.anzahl }}"
+      json_attributes:
+        - bilder
+      unit_of_measurement: Fotos

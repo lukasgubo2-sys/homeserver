@@ -1,0 +1,25 @@
+# Music Assistant: Musik-Server (Spotify, Radio, Jellyfin-Musik) für Lautsprecher und Fernseher.
+# Weboberfläche: http://192.168.178.140:8095. Daten (Einstellungen, Spotify-Anmeldung) in ./data (nicht im Repo).
+# Host-Netz ist nötig, damit Music Assistant Lautsprecher im Heimnetz findet (AirPlay, Chromecast, DLNA).
+# An/Aus über Home Assistant: switch.music_assistant (siehe tools/steuerung.sh).
+services:
+  music-assistant:
+    container_name: music-assistant
+    image: ghcr.io/music-assistant/server:latest
+    network_mode: host
+    restart: unless-stopped
+    logging:            # Docker-Log begrenzen (max. 3 x 10 MB)
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - label=disable
+    volumes:
+      - ./data:/data
+      - ${HOME}/medien/musik:/media/musik:ro   # eigene Musik (wie in Jellyfin), nur lesend
+    environment:
+      - LOG_LEVEL=info
+    deploy:
+      resources:
+        limits:
+          memory: 700m   # Obergrenze, damit der Server nicht zu wenig RAM für den Rest hat

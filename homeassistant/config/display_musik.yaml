@@ -1,0 +1,314 @@
+# Musik auf dem Wohnzimmer-Display: Daten des aktiven Music-Assistant-Players, Ausgabewahl,
+# Playlist-Schnellwahl und Songtexte (LRCLIB). Makros in custom_templates/display.jinja.
+
+# Welcher Lautsprecher auf dem Display gesteuert wird (leer = erster erreichbarer)
+input_text:
+  display_musik_player:
+    name: Display Musik-Player
+    max: 100
+
+template:
+  - sensor:
+      # Zustand: playing / paused / idle / off / unavailable, "aus" = Music Assistant ausgeschaltet
+      - name: Display Musik
+        unique_id: display_musik
+        icon: mdi:music
+        state: >-
+          {% from 'display.jinja' import musik_player %}{% set p = musik_player() %}
+          {{ 'aus' if is_state('switch.music_assistant', 'off') else (states(p) if p else 'keiner') }}
+        attributes:
+          player: >-
+            {% from 'display.jinja' import musik_player %}{{ musik_player() }}
+          name: >-
+            {% from 'display.jinja' import musik_player %}{{ state_attr(musik_player(), 'friendly_name') or '' }}
+          titel: >-
+            {% from 'display.jinja' import musik_player %}{{ state_attr(musik_player(), 'media_title') or '' }}
+          kuenstler: >-
+            {% from 'display.jinja' import musik_player %}{{ state_attr(musik_player(), 'media_artist') or '' }}
+          album: >-
+            {% from 'display.jinja' import musik_player %}{{ state_attr(musik_player(), 'media_album_name') or '' }}
+          bild: >-
+            {% from 'display.jinja' import musik_player, cover_url %}{% set p = musik_player() %}
+            {{ cover_url(p) if states(p) in ['playing', 'paused', 'buffering'] else '' }}
+          lautstaerke: >-
+            {% from 'display.jinja' import musik_player %}{{ ((state_attr(musik_player(), 'volume_level') or 0) * 100) | round(0) | int }}
+          shuffle: >-
+            {% from 'display.jinja' import musik_player %}{{ 'an' if state_attr(musik_player(), 'shuffle') else 'aus' }}
+          repeat: >-
+            {% from 'display.jinja' import musik_player %}{{ state_attr(musik_player(), 'repeat') or 'off' }}
+          dauer: >-
+            {% from 'display.jinja' import musik_player %}{{ state_attr(musik_player(), 'media_duration') | int(0) }}
+          position: >-
+            {% from 'display.jinja' import musik_player %}{{ state_attr(musik_player(), 'media_position') | int(0) }}
+          # Zeitpunkt (Unix-Sekunden), zu dem der Titel bei 0:00 war -> das Display rechnet die
+          # Position selbst weiter. Als Text, weil float auf dem Display zu ungenau wäre.
+          start: >-
+            {% from 'display.jinja' import musik_player %}{% set p = musik_player() %}
+            {% set pos = state_attr(p, 'media_position') %}{% set t = state_attr(p, 'media_position_updated_at') %}
+            {{ '%.2f' | format(as_timestamp(t) - pos) if is_state(p, 'playing') and pos is not none and t is not none else '' }}
+          # alle Lautsprecher: "entity;Name;Zustand|..."
+          liste: >-
+            {%- for e in integration_entities('music_assistant') | select('match', 'media_player[.]') | sort -%}
+            {{ e }};{{ state_attr(e, 'friendly_name') or e }};{{ states(e) }}{{ '|' if not loop.last }}
+            {%- endfor -%}
+          # Schnellwahl auf der Seite "Playlists": "Name;Music-Assistant-URI|..." (max. 8)
+          playlists: >-
+            Lieblingssongs;library://playlist/9|Rock von früher;library://playlist/19|Chill;library://playlist/40|Techno;library://playlist/38|HipHop;library://playlist/34|EDM;library://playlist/36|Classic;library://playlist/37|Linkin Park;library://playlist/17
+          # Radiosender (Music Assistant → Radio Browser, in der Bibliothek als Favoriten), max. 8
+          radios: >-
+            RADIO BOB!;library://radio/1|ROCK ANTENNE;library://radio/2|Gong FM;library://radio/3|Bayern 3;library://radio/4|Antenne Bayern;library://radio/5|Bayern 1;library://radio/6|absolut HOT;library://radio/7
+
+  # Geöffnete Playlist auf dem Display (gefüllt von script.display_musik_playlist_oeffnen)
+  - trigger:
+      - trigger: event
+        event_type: display_playlist
+    sensor:
+      - name: Display Playlist
+        unique_id: display_playlist
+        icon: mdi:playlist-music
+        # laedt / ok / fehler
+        state: "{{ trigger.event.data.status }}"
+        attributes:
+          name: "{{ trigger.event.data.name | default('') }}"
+          uri: "{{ trigger.event.data.uri | default('') }}"
+          anzahl: "{{ trigger.event.data.anzahl | default(0) }}"
+          # "Interpret - Titel|..." (fürs Display) und die passenden URIs (für das Abspielen)
+          liste: "{{ trigger.event.data.liste | default('') }}"
+          uris: "{{ trigger.event.data.uris | default('') }}"
+
+  # Songtext des aktuellen Titels (gefüllt von der Automation unten)
+  - trigger:
+      - trigger: event
+        event_type: display_songtext
+    sensor:
+      - name: Display Songtext
+        unique_id: display_songtext
+        icon: mdi:microphone-variant
+        # laedt / ok / keiner
+        state: "{{ trigger.event.data.status }}"
+        attributes:
+          titel: "{{ trigger.event.data.titel }}"
+          synchron: "{{ trigger.event.data.synchron | default('nein') }}"
+          text: "{{ trigger.event.data.text | default('') }}"
+
+script:
+  # Ausgabe wechseln. Läuft gerade Musik, zieht sie auf den neuen Lautsprecher mit um.
+  display_musik_ausgabe:
+    alias: Display – Musik-Ausgabe wählen
+    icon: mdi:speaker-multiple
+    fields:
+      player:
+        description: media_player des Music Assistant
+        example: media_player.musikanlage
+    sequence:
+      - variables:
+          alt: "{{ state_attr('sensor.display_musik', 'player') }}"
+      - if:
+          - condition: template
+            value_template: "{{ alt and alt != player and is_state(alt, 'playing') }}"
+        then:
+          - action: music_assistant.transfer_queue
+            target:
+              entity_id: "{{ player }}"
+            data:
+              source_player: "{{ alt }}"
+              auto_play: true
+            continue_on_error: true
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.display_musik_player
+        data:
+          value: "{{ player }}"
+
+  # Playlist auf dem Display öffnen: Liederliste über den Medienbrowser holen (max. 150 Lieder)
+  display_musik_playlist_oeffnen:
+    alias: Display – Playlist öffnen
+    icon: mdi:playlist-music
+    mode: restart
+    fields:
+      uri:
+        example: library://playlist/19
+      name:
+        example: Rock von früher
+    sequence:
+      - event: display_playlist
+        event_data:
+          status: laedt
+          name: "{{ name | default('') }}"
+          uri: "{{ uri }}"
+      # direkt nach dem Einschalten von Music Assistant gibt es noch keinen Lautsprecher -> bis 60 s warten
+      - wait_template: >-
+          {% set p = state_attr('sensor.display_musik', 'player') %}
+          {{ p not in [none, ''] and states(p) not in ['unavailable', 'unknown'] }}
+        timeout: 60
+      - variables:
+          player: "{{ state_attr('sensor.display_musik', 'player') }}"
+      - action: media_player.browse_media
+        target:
+          entity_id: "{{ player }}"
+        data:
+          media_content_id: "{{ uri }}"
+          media_content_type: playlist
+        response_variable: inhalt
+        continue_on_error: true
+      # Listen direkt aus der Antwort bilden (über "variables" würden sie zu Text)
+      - variables:
+          ok: "{{ inhalt is defined and player in inhalt and (inhalt[player].children | default([], true) | count) > 0 }}"
+      - event: display_playlist
+        event_data:
+          status: "{{ 'ok' if ok else 'fehler' }}"
+          name: "{{ inhalt[player].title if ok else name | default('') }}"
+          uri: "{{ uri }}"
+          anzahl: "{{ (inhalt[player].children | count) if ok else 0 }}"
+          liste: >-
+            {{ (inhalt[player].children[:150] | map(attribute='title') | map('replace', '|', '/') | join('|')) if ok else '' }}
+          uris: >-
+            {{ (inhalt[player].children[:150] | map(attribute='media_content_id') | join('|')) if ok else '' }}
+
+  # Lied aus der geöffneten Playlist antippen: Playlist ab diesem Lied abspielen
+  display_musik_titel_spielen:
+    alias: Display – Lied aus Playlist spielen
+    icon: mdi:play
+    fields:
+      index:
+        example: 3
+    sequence:
+      # direkt nach dem Einschalten von Music Assistant gibt es noch keinen Lautsprecher -> bis 60 s warten
+      - wait_template: >-
+          {% set p = state_attr('sensor.display_musik', 'player') %}
+          {{ p not in [none, ''] and states(p) not in ['unavailable', 'unknown'] }}
+        timeout: 60
+      - variables:
+          uris: "{{ (state_attr('sensor.display_playlist', 'uris') or '').split('|') }}"
+          i: "{{ index | int(0) }}"
+      - action: music_assistant.play_media
+        target:
+          entity_id: "{{ state_attr('sensor.display_musik', 'player') }}"
+        data:
+          media_id: "{{ state_attr('sensor.display_playlist', 'uri') }}"
+          media_type: playlist
+          enqueue: replace
+          start_item: "{{ uris[i] if i < uris | count else '' }}"
+
+  # ganze Playlist abspielen, wahlweise zufällig
+  display_musik_playlist_spielen:
+    alias: Display – Playlist abspielen
+    icon: mdi:playlist-play
+    fields:
+      zufall:
+        example: false
+    sequence:
+      # direkt nach dem Einschalten von Music Assistant gibt es noch keinen Lautsprecher -> bis 60 s warten
+      - wait_template: >-
+          {% set p = state_attr('sensor.display_musik', 'player') %}
+          {{ p not in [none, ''] and states(p) not in ['unavailable', 'unknown'] }}
+        timeout: 60
+      - variables:
+          player: "{{ state_attr('sensor.display_musik', 'player') }}"
+      - action: media_player.shuffle_set
+        target:
+          entity_id: "{{ player }}"
+        data:
+          shuffle: "{{ zufall | default(false) | bool }}"
+        continue_on_error: true
+      - action: music_assistant.play_media
+        target:
+          entity_id: "{{ player }}"
+        data:
+          media_id: "{{ state_attr('sensor.display_playlist', 'uri') }}"
+          media_type: playlist
+          enqueue: replace
+
+  # Radiosender abspielen (vom Display, Seite Radio)
+  display_musik_radio_spielen:
+    alias: Display – Radio abspielen
+    icon: mdi:radio
+    mode: restart
+    fields:
+      uri:
+        example: library://radio/1
+    sequence:
+      # direkt nach dem Einschalten von Music Assistant gibt es noch keinen Lautsprecher -> bis 60 s warten
+      - wait_template: >-
+          {% set p = state_attr('sensor.display_musik', 'player') %}
+          {{ p not in [none, ''] and states(p) not in ['unavailable', 'unknown'] }}
+        timeout: 60
+      - action: music_assistant.play_media
+        target:
+          entity_id: "{{ state_attr('sensor.display_musik', 'player') }}"
+        data:
+          media_id: "{{ uri }}"
+          media_type: radio
+          enqueue: replace
+
+rest_command:
+  # LRCLIB (lrclib.net): freie Songtext-Datenbank, liefert auch zeitgenaue (synchrone) Texte
+  display_songtext_holen:
+    url: >-
+      https://lrclib.net/api/get?artist_name={{ kuenstler | urlencode }}&track_name={{ titel | urlencode }}&album_name={{ album | urlencode }}&duration={{ dauer }}
+    method: get
+    headers:
+      User-Agent: "HomeAssistant-Wohnzimmerdisplay/1.0"
+    timeout: 15
+  display_songtext_suchen:
+    url: >-
+      https://lrclib.net/api/search?artist_name={{ kuenstler | urlencode }}&track_name={{ titel | urlencode }}
+    method: get
+    headers:
+      User-Agent: "HomeAssistant-Wohnzimmerdisplay/1.0"
+    timeout: 15
+
+automation:
+  - id: display_songtext_laden
+    alias: Display – Songtext laden
+    description: Bei jedem Titelwechsel den Songtext von LRCLIB holen (erst genau, dann per Suche).
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: sensor.display_musik
+        attribute: titel
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.attributes.titel not in [none, ''] }}"
+    actions:
+      - variables:
+          # .get(): beim Radio fehlen Album/Dauer
+          titel: "{{ trigger.to_state.attributes.get('titel', '') }}"
+          kuenstler: "{{ trigger.to_state.attributes.get('kuenstler', '') }}"
+          album: "{{ trigger.to_state.attributes.get('album', '') }}"
+          dauer: "{{ trigger.to_state.attributes.get('dauer', 0) | int(0) }}"
+      - event: display_songtext
+        event_data:
+          status: laedt
+          titel: "{{ titel }}"
+      - action: rest_command.display_songtext_holen
+        data:
+          titel: "{{ titel }}"
+          kuenstler: "{{ kuenstler }}"
+          album: "{{ album }}"
+          dauer: "{{ dauer }}"
+        response_variable: genau
+        continue_on_error: true
+      - variables:
+          treffer: >-
+            {{ genau.content if genau is defined and genau.status == 200 and genau.content is mapping else {} }}
+      - if:
+          - condition: template
+            value_template: "{{ not (treffer.syncedLyrics or treffer.plainLyrics) }}"
+        then:
+          - action: rest_command.display_songtext_suchen
+            data:
+              titel: "{{ titel }}"
+              kuenstler: "{{ kuenstler }}"
+            response_variable: suche
+            continue_on_error: true
+          - variables:
+              treffer: >-
+                {% set l = suche.content if suche is defined and suche.status == 200 and suche.content is list else [] %}
+                {{ (l | selectattr('syncedLyrics') | list + l | selectattr('plainLyrics') | list) | first | default({}) }}
+      - event: display_songtext
+        event_data:
+          titel: "{{ titel }}"
+          status: "{{ 'ok' if (treffer.syncedLyrics or treffer.plainLyrics) else 'keiner' }}"
+          synchron: "{{ 'ja' if treffer.syncedLyrics else 'nein' }}"
+          text: "{{ treffer.syncedLyrics or treffer.plainLyrics or '' }}"

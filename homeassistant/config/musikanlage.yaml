@@ -1,0 +1,119 @@
+# Musikanlage: Logitech-Bluetooth-Adapter (EC:81:93:9B:BD:3F) am Homeserver.
+# HA spricht BlueZ über den System-D-Bus an (/run/dbus ist in den Container eingehängt).
+# - binary_sensor.musikanlage_bluetooth: verbunden ja/nein
+# - script.musikanlage_neu_verbinden: trennen + neu verbinden (Taste im Display und im Dashboard)
+# - Automation: ist der Adapter getrennt (z. B. Anlage war aus), alle 2 min selbst verbinden;
+#   nach jeder neuen Verbindung AirPlay (shairport-sync) neu starten, sonst bleibt es stumm
+
+command_line:
+  - binary_sensor:
+      name: Musikanlage Bluetooth
+      unique_id: musikanlage_bluetooth
+      device_class: connectivity
+      scan_interval: 20
+      command: >-
+        dbus-send --system --print-reply --dest=org.bluez /org/bluez/hci0/dev_EC_81_93_9B_BD_3F
+        org.freedesktop.DBus.Properties.Get string:org.bluez.Device1 string:Connected 2>/dev/null
+        | grep -q 'boolean true' && echo ON || echo OFF
+      payload_on: "ON"
+      payload_off: "OFF"
+
+shell_command:
+  musikanlage_bt_verbinden: >-
+    dbus-send --system --print-reply --reply-timeout=25000 --dest=org.bluez
+    /org/bluez/hci0/dev_EC_81_93_9B_BD_3F org.bluez.Device1.Connect
+  # AirPlay-Empfänger (Container "airplay") neu starten: über die Schalter-Datei von Music Assistant,
+  # die systemd-Einheit music-assistant-steuerung.path führt das aus (HA hat keinen Docker-Zugriff)
+  airplay_neustart: "echo airplay-neustart > /config/.music-assistant-schalter"
+  musikanlage_bt_trennen: >-
+    dbus-send --system --print-reply --dest=org.bluez
+    /org/bluez/hci0/dev_EC_81_93_9B_BD_3F org.bluez.Device1.Disconnect
+
+script:
+  musikanlage_neu_verbinden:
+    alias: Musikanlage neu verbinden
+    icon: mdi:bluetooth-connect
+    mode: single
+    sequence:
+      - variables:
+          lief: "{{ is_state('media_player.musikanlage', 'playing') }}"
+      - if:
+          - condition: state
+            entity_id: binary_sensor.musikanlage_bluetooth
+            state: "on"
+        then:
+          - action: shell_command.musikanlage_bt_trennen
+            continue_on_error: true
+          - delay: 3
+      - action: shell_command.musikanlage_bt_verbinden
+        continue_on_error: true
+      - delay: 3
+      - action: homeassistant.update_entity
+        target:
+          entity_id: binary_sensor.musikanlage_bluetooth
+      # shairport-sync bleibt nach einer neuen Bluetooth-Verbindung stumm -> AirPlay neu starten,
+      # danach die Musik wieder anstoßen
+      - action: script.musikanlage_airplay_neustart
+        data:
+          weiterspielen: "{{ lief }}"
+
+  musikanlage_airplay_neustart:
+    alias: Musikanlage – AirPlay neu starten
+    icon: mdi:cast-audio
+    mode: single
+    fields:
+      weiterspielen:
+        example: true
+    sequence:
+      - action: shell_command.airplay_neustart
+      # Music Assistant meldet den Lautsprecher kurz als weg (~10 s) und findet ihn dann wieder
+      - wait_template: "{{ is_state('media_player.musikanlage', 'unavailable') }}"
+        timeout: 20
+      - wait_template: "{{ not is_state('media_player.musikanlage', 'unavailable') }}"
+        timeout: 60
+      - delay: 3
+      - if:
+          - "{{ weiterspielen | default(false) | bool and is_state('switch.music_assistant', 'on') }}"
+        then:
+          - action: media_player.media_play
+            target:
+              entity_id: media_player.musikanlage
+            continue_on_error: true
+
+automation:
+  - id: musikanlage_bluetooth_automatisch
+    alias: Musikanlage – Bluetooth automatisch verbinden
+    description: Ist der Bluetooth-Adapter der Musikanlage getrennt, alle 2 Minuten neu verbinden.
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/2"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.musikanlage_bluetooth
+        state: "off"
+    actions:
+      - action: shell_command.musikanlage_bt_verbinden
+        continue_on_error: true
+      - action: homeassistant.update_entity
+        target:
+          entity_id: binary_sensor.musikanlage_bluetooth
+
+  # Bluetooth ist (wieder) verbunden, z. B. weil die Anlage eingeschaltet wurde -> AirPlay neu starten,
+  # sonst bleibt der Ausgang stumm. Nicht während das Neu-Verbinden-Skript läuft (das macht es selbst).
+  - id: musikanlage_bluetooth_wieder_da
+    alias: Musikanlage – nach Bluetooth-Verbindung AirPlay neu starten
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.musikanlage_bluetooth
+        from: "off"
+        to: "on"
+    conditions:
+      - condition: state
+        entity_id: script.musikanlage_neu_verbinden
+        state: "off"
+    actions:
+      - action: script.musikanlage_airplay_neustart
+        data:
+          weiterspielen: "{{ is_state('media_player.musikanlage', 'playing') }}"

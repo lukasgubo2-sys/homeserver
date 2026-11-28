@@ -1,0 +1,29 @@
+# Tailscale: privates VPN, damit der Server auch von unterwegs erreichbar ist.
+# Anmeldezustand liegt in ./state (nicht im Repo).
+services:
+  tailscale:
+    container_name: tailscale
+    image: tailscale/tailscale:stable
+    hostname: homeserver
+    restart: unless-stopped
+    logging:            # Docker-Log begrenzen (max. 3 x 10 MB)
+      options:
+        max-size: "10m"
+        max-file: "3"
+    network_mode: host  # tailscale0-Schnittstelle direkt auf dem Server
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    security_opt:
+      - label=disable
+    # tailscaled direkt starten statt des Image-Startskripts: Das Skript bricht ohne
+    # Anmeldung nach 60 s ab und startet neu (neuer Anmeldelink, Anmeldung geht verloren).
+    # Einmalig anmelden: docker exec tailscale tailscale up --hostname=homeserver --accept-dns=false
+    # Danach verbindet sich tailscaled nach jedem Neustart selbst (Zustand in ./state).
+    entrypoint: ["tailscaled", "--statedir=/var/lib/tailscale"]
+    environment:
+      TS_DEBUG_FIREWALL_MODE: nftables   # Fedora nutzt nftables, kein iptables-legacy
+    volumes:
+      - ./state:/var/lib/tailscale

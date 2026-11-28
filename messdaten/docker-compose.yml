@@ -1,0 +1,52 @@
+# Messdaten-Datenbank: InfluxDB (Speicher) + Grafana (Diagramme)
+# Daten liegen in diesem Ordner: ./influxdb/data und ./grafana/data
+services:
+  influxdb:
+    container_name: influxdb
+    image: influxdb:2.7
+    restart: unless-stopped
+    logging:            # Docker-Log begrenzen (max. 3 x 10 MB)
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "127.0.0.1:8086:8086"      # nur lokal (Home Assistant + Grafana)
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_ADMIN_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_ADMIN_TOKEN}
+      DOCKER_INFLUXDB_INIT_ORG: zuhause
+      DOCKER_INFLUXDB_INIT_BUCKET: ha_roh
+      DOCKER_INFLUXDB_INIT_RETENTION: 30d   # Rohdaten 30 Tage
+      GOMEMLIMIT: 300MiB                    # RAM sparen (weiche Grenze)
+    volumes:
+      - ./influxdb/data:/var/lib/influxdb2:Z
+      - ./influxdb/config:/etc/influxdb2:Z
+
+  grafana:
+    container_name: grafana
+    image: grafana/grafana-oss:13.0.2
+    restart: unless-stopped
+    logging:            # Docker-Log begrenzen (max. 3 x 10 MB)
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on: [influxdb]
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_SECURITY_ALLOW_EMBEDDING: "true"        # Einbetten in Home Assistant
+      GF_AUTH_ANONYMOUS_ENABLED: "true"          # im Heimnetz ohne Login ansehen (nur lesen)
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_THEME: system
+      GF_DEFAULT_LOCALE: de-DE
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GOMEMLIMIT: 200MiB                         # RAM sparen (weiche Grenze)
+      INFLUX_GRAFANA_TOKEN: ${INFLUX_GRAFANA_TOKEN:-}
+    user: "1000"
+    volumes:
+      - ./grafana/data:/var/lib/grafana:Z
+      - ./grafana/provisioning:/etc/grafana/provisioning:Z
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:Z

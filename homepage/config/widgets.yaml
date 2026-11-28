@@ -1,0 +1,11 @@
+- datetime:
+    text_size: xl
+    format:
+      dateStyle: full
+      timeStyle: short
+- resources:
+    label: Server
+    cpu: true
+    memory: true
+    disk: /
+    uptime: true

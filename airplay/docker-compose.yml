@@ -1,0 +1,25 @@
+# AirPlay-Empfänger "Musikanlage": Die Musikanlage hängt am Logitech-Bluetooth-Adapter,
+# der mit dem Server gekoppelt ist (bluetoothctl, Gerät EC:81:93:9B:BD:3F, "trusted").
+# shairport-sync nimmt AirPlay vom iPhone und von Music Assistant an und gibt es über
+# PipeWire (Pulse-Socket des Benutzers) auf den Bluetooth-Adapter aus.
+# "classic" = AirPlay 1: braucht nur Ports >= 1025 (TCP 5000, UDP 6001-6011); AirPlay 2
+# bräuchte die Ports 319/320 für die Zeitsynchronisation, die die Firewall nicht freigibt.
+services:
+  airplay:
+    container_name: airplay
+    image: mikebrady/shairport-sync:classic
+    network_mode: host
+    restart: unless-stopped
+    logging:            # Docker-Log begrenzen (max. 3 x 10 MB)
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - label=disable
+    environment:
+      - ENABLE_AVAHI=0   # Avahi des Servers mitbenutzen (über den System-D-Bus)
+    volumes:
+      - /run/dbus:/run/dbus
+      - /run/avahi-daemon:/run/avahi-daemon:ro
+      - /run/user/1000/pulse/native:/tmp/pulseaudio.socket
+      - ./shairport-sync.conf:/etc/shairport-sync.conf:ro

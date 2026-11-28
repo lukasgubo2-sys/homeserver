@@ -1,0 +1,174 @@
+# Saugroboter Roborock Saros 20 (Core-Integration "Roborock", Anmeldung mit dem Roborock-App-Konto).
+# Entitäten heißen wohnzimmer_saros_20_* (Gerät steht im Bereich Wohnzimmer), vacuum.wohnzimmer_saros_20.
+# Karten im Roboter: Map 0 = Erdgeschoss, Map 1 = 1. Stock (Map 2/3 = alte Einzelraum-Karten, ungenutzt).
+# Display-Seite "saugroboter" + Kachel auf der Seite Haus; Dashboard "Zuhause" → Ansicht Saugroboter.
+# Texte und Raumliste: custom_templates/saugroboter.jinja
+
+input_boolean:
+  # Raumauswahl (an = mitputzen). Nichts ausgewählt = ganze Etage. Namen wie in der Roborock-App.
+  # Erdgeschoss (Stand 21.11.2026, Räume in der App neu eingeteilt)
+  saugroboter_eg_8: {name: Esszimmer, icon: mdi:silverware-fork-knife}
+  saugroboter_eg_1: {name: Wohnzimmer, icon: mdi:sofa}
+  saugroboter_eg_2: {name: Küche, icon: mdi:countertop}
+  saugroboter_eg_3: {name: Bad, icon: mdi:shower}
+  saugroboter_eg_6: {name: Bad 1, icon: mdi:toilet}
+  saugroboter_eg_5: {name: Flur, icon: mdi:door}
+  saugroboter_eg_4: {name: Arbeitszimmer, icon: mdi:desk}
+  # 1. Stock (Raum 4 und 5 haben in der App noch keinen Namen)
+  saugroboter_og_1: {name: Flur, icon: mdi:stairs}
+  saugroboter_og_2: {name: Schlafzimmer 1, icon: mdi:bed}
+  saugroboter_og_3: {name: Schlafzimmer 2, icon: mdi:bed}
+  saugroboter_og_4: {name: Raum 4, icon: mdi:door}
+  saugroboter_og_5: {name: Raum 5, icon: mdi:door}
+
+template:
+  - sensor:
+      - name: Display Saugroboter
+        unique_id: display_saugroboter
+        icon: mdi:robot-vacuum
+        state: "{{ states('sensor.wohnzimmer_saros_20_status') }}"
+        attributes:
+          # "Art;Statustext;Akku;Modus;Karte;Infozeile;Saugstärke;Wischstärke;BitteNichtStören;Fortschritt"
+          # Art: reinigt / pause / zurueck / station / fehler / offline
+          daten: >-
+            {%- from 'saugroboter.jinja' import status_text, fehler_text, karte -%}
+            {%- set R = 'wohnzimmer_saros_20' -%}
+            {%- set s = states('sensor.' ~ R ~ '_status') -%}
+            {%- set e = states('sensor.' ~ R ~ '_staubsauger_fehler') -%}
+            {%- set v = states('vacuum.' ~ R) -%}
+            {%- set akku = states('sensor.' ~ R ~ '_batterie') | int(0) -%}
+            {%- set fehler = e not in ['none', 'unknown', 'unavailable'] or s == 'error' -%}
+            {%- set art = 'offline' if v in ['unavailable', 'unknown'] or s == 'device_offline'
+                 else 'fehler' if fehler
+                 else 'reinigt' if v == 'cleaning'
+                 else 'pause' if s == 'paused'
+                 else 'zurueck' if v == 'returning'
+                 else 'station' -%}
+            {%- set text = ('Fehler: ' ~ fehler_text(e)) if fehler and e not in ['none', 'unknown', 'unavailable'] else status_text(s) -%}
+            {%- set trocknen = states('sensor.' ~ R ~ '_dock_verbleibende_zeit_zum_trocknen_des_mopps') | float(0) -%}
+            {%- if art == 'station' and trocknen > 0 %}{% set text = text ~ ' · Mopp trocknet' %}{% endif -%}
+            {%- set m2 = states('sensor.' ~ R ~ '_reinigungsbereich') | float(0) | round(0) | int -%}
+            {%- set min = states('sensor.' ~ R ~ '_reinigungszeit') | float(0) | round(0) | int -%}
+            {%- if art in ['reinigt', 'pause'] -%}
+              {%- set info = states('sensor.' ~ R ~ '_aktueller_raum') ~ ' · ' ~ states('sensor.' ~ R ~ '_reinigungsfortschritt') ~ ' % · ' ~ m2 ~ ' m² · ' ~ min ~ ' min' -%}
+            {%- else -%}
+              {%- set ende = as_datetime(states('sensor.' ~ R ~ '_letztes_reinigungsende')) -%}
+              {%- set tage = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] -%}
+              {%- if ende -%}
+                {%- set l = as_local(ende) -%}
+                {%- set wann = 'heute' if l.date() == now().date() else 'gestern' if (now().date() - l.date()).days == 1 else tage[l.weekday()] ~ ' ' ~ l.strftime('%d.%m.') -%}
+                {%- set info = 'Zuletzt ' ~ wann ~ ' ' ~ l.strftime('%H:%M') ~ ' · ' ~ m2 ~ ' m² · ' ~ min ~ ' min' -%}
+              {%- else -%}{%- set info = '' -%}{%- endif -%}
+            {%- endif -%}
+            {{ art }};{{ text }};{{ akku }};{{ states('select.' ~ R ~ '_reinigungsmodus') }};{{ karte() }};{{ info }};{{ state_attr('vacuum.' ~ R, 'fan_speed') or '' }};{{ states('select.' ~ R ~ '_wisch_intensitat') }};{{ states('switch.' ~ R ~ '_bitte_nicht_storen') }};{{ states('sensor.' ~ R ~ '_reinigungsfortschritt') | int(0) }}
+          # Räume der aktuellen Karte: "Name;an|..." (max. 9, Reihenfolge = Platz 0..8)
+          raeume: >-
+            {%- from 'saugroboter.jinja' import raum_liste -%}
+            {%- set liste = raum_liste().split(',') | reject('eq', '') | list -%}
+            {%- for r in liste -%}
+            {{ state_attr('input_boolean.saugroboter_' ~ r, 'friendly_name') }};{{ 1 if is_state('input_boolean.saugroboter_' ~ r, 'on') else 0 }}{{ '|' if not loop.last }}
+            {%- endfor -%}
+          # Verbrauchsteile "Name;Text;fällig|..."
+          wartung: >-
+            {%- from 'saugroboter.jinja' import wartung -%}{{ wartung() }}
+          # Station: "Frischwasser;Schmutzwasser;Reinigungsmittel" (1 = Problem) und Probleme als Text
+          station: >-
+            {%- set R = 'wohnzimmer_saros_20' -%}
+            {{ 1 if is_state('binary_sensor.' ~ R ~ '_dock_frischwassertank', 'on') else 0 }};{{ 1 if is_state('binary_sensor.' ~ R ~ '_dock_schmutzwassertank', 'on') else 0 }};{{ 1 if is_state('binary_sensor.' ~ R ~ '_dock_reinigungsflussigkeit', 'on') else 0 }}
+          probleme: >-
+            {%- from 'saugroboter.jinja' import probleme -%}{{ probleme() }}
+          # Statistik "Reinigungen;m²;Stunden"
+          statistik: >-
+            {%- set R = 'wohnzimmer_saros_20' -%}
+            {{ states('sensor.' ~ R ~ '_gesamtzahl_reinigungen') | int(0) }};{{ '{:,}'.format(states('sensor.' ~ R ~ '_gesamter_reinigungsbereich') | float(0) | round(0) | int) | replace(',', '.') }};{{ states('sensor.' ~ R ~ '_gesamtreinigungszeit') | float(0) | round(0) | int }}
+
+script:
+  saugroboter_start_pause:
+    alias: Saugroboter starten / pausieren
+    description: >-
+      Reinigt gerade → Pause. Pausiert → weiter. Sonst neu starten: ausgewählte Räume der aktuellen
+      Etage (Raumreinigung) oder, wenn keiner ausgewählt ist, die ganze Etage. Modus (Saugen/Wischen) gilt wie eingestellt.
+    icon: mdi:play-pause
+    mode: single
+    sequence:
+      - variables:
+          zustand: "{{ states('vacuum.wohnzimmer_saros_20') }}"
+          raeume: >-
+            {%- from 'saugroboter.jinja' import auswahl -%}{{ auswahl() }}
+      - choose:
+          - conditions: "{{ zustand == 'cleaning' }}"
+            sequence:
+              - action: vacuum.pause
+                target: {entity_id: vacuum.wohnzimmer_saros_20}
+          - conditions: "{{ zustand == 'paused' }}"
+            sequence:
+              - action: vacuum.start
+                target: {entity_id: vacuum.wohnzimmer_saros_20}
+          - conditions: "{{ raeume != '' }}"
+            sequence:
+              - action: vacuum.send_command
+                target: {entity_id: vacuum.wohnzimmer_saros_20}
+                data:
+                  command: app_segment_clean
+                  params:
+                    - segments: "{{ (raeume | string).split(',') | map('int') | list }}"
+                      repeat: 1
+        default:
+          - action: vacuum.start
+            target: {entity_id: vacuum.wohnzimmer_saros_20}
+
+  saugroboter_bereich:
+    alias: Saugroboter Etage wählen
+    description: Lädt die Karte der Etage (0 = Erdgeschoss, 1 = 1. Stock). Nur wenn er nicht gerade reinigt.
+    icon: mdi:layers
+    mode: single
+    fields:
+      karte:
+        description: 0 = Erdgeschoss, 1 = 1. Stock
+        example: 0
+        required: true
+        selector:
+          select:
+            options:
+              - {label: Erdgeschoss, value: "0"}
+              - {label: 1. Stock, value: "1"}
+    sequence:
+      - condition: template
+        value_template: "{{ states('vacuum.wohnzimmer_saros_20') not in ['cleaning', 'returning'] }}"
+      - action: select.select_option
+        target: {entity_id: select.wohnzimmer_saros_20_ausgewahlte_karte}
+        data:
+          option: "Map {{ karte }}"
+
+  saugroboter_raum:
+    alias: Saugroboter Raum an/abwählen
+    description: Schaltet den Raum an Platz 0–8 der aktuellen Etage um (für das Display).
+    icon: mdi:floor-plan
+    mode: queued
+    fields:
+      platz:
+        example: 0
+        required: true
+        selector:
+          number: {min: 0, max: 8}
+    sequence:
+      - variables:
+          ziel: >-
+            {%- from 'saugroboter.jinja' import raum_liste -%}
+            {%- set liste = raum_liste().split(',') | reject('eq', '') | list -%}
+            {{ ('input_boolean.saugroboter_' ~ liste[platz | int]) if (platz | int) < liste | count else '' }}
+      - condition: template
+        value_template: "{{ ziel != '' }}"
+      - action: input_boolean.toggle
+        target:
+          entity_id: "{{ ziel }}"
+
+  saugroboter_raeume_leeren:
+    alias: Saugroboter Raumauswahl löschen
+    icon: mdi:selection-off
+    mode: single
+    sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: >-
+            {{ states.input_boolean | map(attribute='entity_id') | select('match', 'input_boolean.saugroboter_') | list }}

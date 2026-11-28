@@ -1,0 +1,29 @@
+{# Rauchmelder: Kürzel in den Entitäts-IDs, Anzeigename #}
+{% set RAUCHMELDER = [
+  ['kueche', 'Küche'],
+  ['gang', 'Gang 1. OG'],
+] %}
+
+{# Wo Rauch erkannt wird, z. B. "Küche und Gang 1. OG"; '' wenn nirgends #}
+{% macro ausgeloest() -%}
+{%- set n = namespace(t=[]) -%}
+{%- for k, name in RAUCHMELDER if is_state('binary_sensor.rauchmelder_' ~ k ~ '_rauch', 'on') -%}
+  {%- set n.t = n.t + [name] -%}
+{%- endfor -%}
+{{ n.t | join(' und ') }}
+{%- endmacro %}
+
+{# Wartungshinweise "Rauchmelder Küche: Batterie 15 %|..." (Batterie unter 20 %, über 36 h nicht gemeldet) #}
+{% macro probleme() -%}
+{%- set n = namespace(t=[]) -%}
+{%- for k, name in RAUCHMELDER -%}
+  {%- set b = states('sensor.rauchmelder_' ~ k ~ '_batterie') -%}
+  {%- set z = states('sensor.rauchmelder_' ~ k ~ '_zuletzt_gesehen') | as_datetime -%}
+  {%- if is_number(b) and b | float < 20 -%}
+    {%- set n.t = n.t + ['Rauchmelder ' ~ name ~ ': Batterie ' ~ (b | float | round(0) | int) ~ ' %'] -%}
+  {%- elif z is none or now() - z > timedelta(hours=36) -%}
+    {%- set n.t = n.t + ['Rauchmelder ' ~ name ~ ' meldet sich nicht'] -%}
+  {%- endif -%}
+{%- endfor -%}
+{{ n.t | join('|') }}
+{%- endmacro %}
