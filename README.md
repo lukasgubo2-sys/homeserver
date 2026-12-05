@@ -272,7 +272,10 @@ HTTPS) und api.zapp.mediathekview.de; startet nur Jellyfins eigenes ffmpeg; lös
 gebaut, Jellyfin prüft die Prüfsumme.
 
 - **Stöbern und anschauen (alle Konten, ohne Download):** in den Jellyfin-Apps unter *Kanäle* →
-  **„Mediathek (Virtual)“** → Tatort / Hubert ohne Staller → Folge wählen → spielt direkt vom ARD-Server.
+  **„Mediathek (Virtual)“** → Sendung → Folge wählen → spielt direkt vom ARD/ZDF-Server. Sendungen: ARD Tatort,
+  Hubert ohne Staller; ZDF Spielfilme, Die Rosenheim-Cops, Der Bergdoktor, Die Chefin, SOKO-Krimis, Notruf
+  Hafenkante, Das Traumschiff, Herzkino, Bares für Rares, Wetten, dass..? (ZDF-Abos mit Kriterium Sender = ZDF).
+  Der Kanal hat keine Bilder – das Plugin liefert keine (die MediathekView-Daten enthalten keine).
   Das sind „virtuelle Abos“ (Dashboard → Plugins → Mediathek Downloader → Abo Verwaltung); sie laden nachweislich
   nichts herunter. Weitere Sendungen dort als *virtuelles* Abo hinzufügen.
 - **Einzeln herunterladen (nur Admin):** Dashboard → Plugins → Mediathek Downloader → *Suche* → „Direkt-Download“.
@@ -281,6 +284,10 @@ gebaut, Jellyfin prüft die Prüfsumme.
   `~/medien` bleibt nur lesbar ([docker-compose.yml](jellyfin/docker-compose.yml)). Mindestens 20 GB bleiben frei.
 - **Kein automatisches Herunterladen:** es gibt keine normalen Abos, und der geplante Task „Mediathek
   Abo-Downloader“ hat keinen Zeitplan mehr (Dashboard → Geplante Aufgaben).
+
+- **Bilder in der Bibliothek „Mediathek“:** Serien und Staffeln holen Infos und Bilder von TMDb (Poster, Logo,
+  Hintergrund), Folgen dagegen nicht – die behalten Titel/Beschreibung aus der Mediathek (`.nfo`) und ein Standbild.
+  Wird eine Serie falsch erkannt: Serie → ⋮ → *Identifizieren*.
 
 Plugin-Einstellungen liegen in `jellyfin/config/plugins/configurations/` (nicht im Repo). Testfolgen von vorher:
 Tatort „4 Finger“ (`~/medien/mediathek/Tatort/`) und Hubert ohne Staller S14E01 (`~/medien/serien/`).
