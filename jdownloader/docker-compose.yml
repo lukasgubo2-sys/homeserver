@@ -1,11 +1,12 @@
 # JDownloader 2 mit Weboberfläche im Browser: http://192.168.178.140:5800
-# Fertige Downloads landen in ~/Downloads/jdownloader.
+# Downloads landen in ~/medien/downloads; der Sortierer verschiebt fertige Filme/Serien/Anime
+# automatisch nach ~/medien/filme|serien|anime und lässt Jellyfin neu einlesen.
 services:
   jdownloader:
     container_name: jdownloader
     image: jlesage/jdownloader-2:latest
     restart: unless-stopped
-    logging:
+    logging: &log
       options:
         max-size: "10m"
         max-file: "3"
@@ -22,4 +23,24 @@ services:
       - label=disable
     volumes:
       - ./config:/config     # Einstellungen, Linkliste, ggf. MyJDownloader-Anmeldung (nicht im Repo)
-      - ${HOME}/Downloads/jdownloader:/output
+      - ${HOME}/medien/downloads:/output
+
+  sortierer:
+    container_name: jdownloader-sortierer
+    image: python:3.13-alpine
+    restart: unless-stopped
+    logging: *log
+    network_mode: host       # erreicht Jellyfin unter 127.0.0.1:8096
+    user: "1000:1000"
+    env_file: .env           # JELLYFIN_KEY (nicht im Repo, Vorlage .env.example)
+    environment:
+      TZ: Europe/Berlin
+      PYTHONUNBUFFERED: 1
+      RUHE: 300              # Sekunden ohne Änderung, bevor ein Paket als fertig gilt
+    security_opt:
+      - label=disable
+    # ganz ~/medien in EINEM Mount, damit Verschieben ein schnelles Umbenennen bleibt
+    volumes:
+      - ${HOME}/medien:/medien
+      - ./sortierer:/app:ro
+    command: ["python", "-u", "/app/sortieren.py"]

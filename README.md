@@ -15,7 +15,7 @@ Jeder Ordner ist ein eigenes Docker-Compose-Projekt.
 | [homepage/](homepage/) | Homepage: Startseite mit Links und Status aller Dienste | http://192.168.178.140:3003 |
 | [airplay/](airplay/) | AirPlay-Empfänger „Musikanlage“ → Bluetooth-Adapter an der Musikanlage | – |
 | [music-assistant/](music-assistant/) | Music Assistant: Musik (Spotify, Radio, eigene Musik) auf Lautsprecher/Fernseher, in HA ein- und ausschaltbar | http://192.168.178.140:8095 |
-| [jdownloader/](jdownloader/) | JDownloader 2 mit Weboberfläche im Browser, Downloads nach `~/Downloads/jdownloader` | http://192.168.178.140:5800 |
+| [jdownloader/](jdownloader/) | JDownloader 2 mit Weboberfläche im Browser; Filme/Serien/Anime werden automatisch in die Jellyfin-Ordner sortiert | http://192.168.178.140:5800 |
 
 Auf dem Server liegen die Projekte unter `~/homeserver/`. Die alten Pfade (`~/homeassistant`, `~/esphome`, …) sind Verknüpfungen dorthin.
 
@@ -229,11 +229,28 @@ Alle Container laufen mit `restart: unless-stopped` und starten nach einem Neust
 
 Container `jlesage/jdownloader-2`: die normale JDownloader-Oberfläche läuft im Container und wird per Browser
 (noVNC) unter http://192.168.178.140:5800 bedient – auch über Tailscale von unterwegs. Links einfach in das Fenster
-einfügen (Strg+V bzw. „Links hinzufügen“). Fertige Dateien landen in `~/Downloads/jdownloader` (im Container `/output`).
-Einstellungen und Linklisten liegen in `jdownloader/config/` (nicht im Repo). Java ist auf 768 MB begrenzt
-(`JDOWNLOADER_MAX_MEM`), weil der Server nur 8 GB RAM hat. Optional lässt sich in den Einstellungen ein
-MyJDownloader-Konto eintragen, dann geht es auch über die App/my.jdownloader.org. Auf der Platte sind nur noch
-gut 30 GB frei – große Downloads im Blick behalten.
+einfügen (Strg+V bzw. „Links hinzufügen“). Downloads landen in `~/medien/downloads` (im Container `/output`),
+Archive entpackt JDownloader selbst. Einstellungen und Linklisten liegen in `jdownloader/config/` (nicht im Repo).
+Java ist auf 768 MB begrenzt (`JDOWNLOADER_MAX_MEM`), weil der Server nur 8 GB RAM hat. Optional lässt sich ein
+MyJDownloader-Konto eintragen, dann geht es auch über die App/my.jdownloader.org.
+
+**Automatisch in Jellyfin:** der zweite Container `jdownloader-sortierer` ([sortieren.py](jdownloader/sortierer/sortieren.py))
+schaut jede Minute in `~/medien/downloads`. Ist ein Paket 5 Minuten unverändert und lädt nichts mehr (`.part`),
+verschiebt er die Videos (samt Untertiteln) so, wie Jellyfin sie erwartet, räumt den Paketordner auf und lässt
+Jellyfin neu einlesen (API-Schlüssel in `jdownloader/.env`):
+
+| Erkannt am Namen | Ziel |
+|---|---|
+| `S01E02` oder `1x02` | `serien/Name/Season 01/Name S01E02.mkv` (vorhandener Ordner wie „Name (2020)“ wird weiterbenutzt) |
+| `[Gruppe] Name - 05 …` | `anime/Name/…` (Dateiname bleibt) |
+| sonst | `filme/Titel (Jahr)/Titel (Jahr).mkv` (Titel/Jahr aus Paket- bzw. Dateiname, Release-Kürzel fallen weg) |
+
+Wird falsch geraten, im LinkGrabber als Speicherort einen Unterordner wählen: `…/filme`, `…/serien` oder `…/anime`
+erzwingt die Art (z. B. Anime ohne `[Gruppe]`, oder Serien ohne Folgennummer). Gibt es das Ziel schon, bleibt die
+Datei liegen. Andere Downloads (keine Videos) bleiben einfach in `~/medien/downloads`. Protokoll:
+`docker logs jdownloader-sortierer`. Ausprobieren, wie ein Name einsortiert würde:
+`python3 jdownloader/sortierer/sortieren.py --test "Name.S01E02.1080p.mkv"`.
+Auf der Platte sind nur noch gut 30 GB frei – große Downloads im Blick behalten.
 
 ## Jellyfin-Plugins und Homepage
 

@@ -47,7 +47,7 @@
     - JDownloader:
         icon: jdownloader.svg
         href: http://192.168.178.140:5800
-        description: Downloads (landen in ~/Downloads/jdownloader)
+        description: Downloads – Filme/Serien/Anime landen automatisch in Jellyfin
         siteMonitor: http://192.168.178.140:5800
 
 - Netzwerk & System:

@@ -87,3 +87,5 @@ __pycache__/
 # --- JDownloader (Einstellungen, Linklisten, MyJDownloader-Anmeldung in ./config bleiben draußen)
 /jdownloader/*
 !/jdownloader/docker-compose.yml
+!/jdownloader/.env.example
+!/jdownloader/sortierer/
