@@ -16,7 +16,6 @@ Jeder Ordner ist ein eigenes Docker-Compose-Projekt.
 | [airplay/](airplay/) | AirPlay-Empfänger „Musikanlage“ → Bluetooth-Adapter an der Musikanlage | – |
 | [music-assistant/](music-assistant/) | Music Assistant: Musik (Spotify, Radio, eigene Musik) auf Lautsprecher/Fernseher, in HA ein- und ausschaltbar | http://192.168.178.140:8095 |
 | [jdownloader/](jdownloader/) | JDownloader 2 mit Weboberfläche im Browser; Filme/Serien/Anime werden automatisch in die Jellyfin-Ordner sortiert | http://192.168.178.140:5800 |
-| [mediathek/](mediathek/) | Mediathek-Abos: neue Tatorte und Hubert und Staller automatisch aus der ARD-Mediathek nach Jellyfin | – |
 
 Auf dem Server liegen die Projekte unter `~/homeserver/`. Die alten Pfade (`~/homeassistant`, `~/esphome`, …) sind Verknüpfungen dorthin.
 
@@ -262,26 +261,12 @@ Datei liegen. Andere Downloads (keine Videos) bleiben einfach in `~/medien/downl
 `python3 jdownloader/sortierer/sortieren.py --test "Name.S01E02.1080p.mkv"`.
 Auf der Platte sind nur noch gut 30 GB frei – große Downloads im Blick behalten.
 
-## Mediathek-Abos (Tatort, Hubert und Staller)
+## ARD Mediathek in Jellyfin
 
-Container `mediathek` ([mediathek.py](mediathek/mediathek.py)) fragt alle 2 Stunden die öffentliche Filmliste von
-MediathekViewWeb ab und lädt neue Folgen in Full HD direkt von den ARD-Servern. Welche Sendungen, steht in
-[abos.json](mediathek/abos.json):
-
-- **Tatort:** nur Erstausstrahlungen (Sonntag 20:15, alle ARD-Anstalten – neue Tatorte stehen unter dem
-  produzierenden Sender wie HR/SWR/WDR, nicht unter „ARD“), ohne Audiodeskription/Gebärdensprache/klare Sprache.
-  Ablage `~/medien/mediathek/Tatort/Season <Jahr>/Tatort <Datum> - <Titel>.mp4` mit eigener `.nfo` (Titel,
-  Inhalt, Sender) und Vorschaubild. Jellyfin-Bibliothek **„Mediathek“** holt bewusst keine Internet-Metadaten
-  (TMDb würde Tatorte falsch zuordnen).
-- **Hubert und Staller / Hubert ohne Staller:** Folgen mit `(S14/E01)` im Titel → `~/medien/serien/Hubert und
-  Staller (2011)/Season 14/…`; Jellyfin erkennt die Serie selbst (TMDb „Hubert ohne Staller“). Nur Staffeln ab der
-  beim Start neuesten (14), damit die täglichen BR-Wiederholungen alter Staffeln nicht die Platte füllen.
-
-Beim ersten Lauf eines Abos wird nur die neueste Folge geladen, danach jede neue. Geladene Folgen merkt sich
-`mediathek/daten/geladen.json` – gelöschte Folgen kommen also nicht wieder. Geladen wird nur, wenn danach noch
-20 GB frei sind (`MIN_FREI_GB`). Tatort/Hubert ≈ 1,8 GB pro Folge. Was die Abos gerade finden:
-`python3 mediathek/mediathek.py --zeigen` (mit `ABOS=mediathek/abos.json`). Protokoll: `docker logs mediathek`.
-Neues Abo: Eintrag in `abos.json` ergänzen, `docker restart mediathek`.
+Kein automatisches Herunterladen. Zum Test liegen einmalig zwei Folgen da: Tatort „4 Finger“ in
+`~/medien/mediathek/Tatort/` (Jellyfin-Bibliothek **„Mediathek“**, ohne Internet-Metadaten, Infos aus eigener `.nfo`)
+und Hubert ohne Staller S14E01 in `~/medien/serien/Hubert und Staller (2011)/`. Ein früheres Abo-Skript
+(`mediathek/`) wurde wieder entfernt; es steht noch in der Git-Historie (Commit bd684fd).
 
 ## Jellyfin-Plugins und Homepage
 

@@ -14,7 +14,6 @@
 !/music-assistant/
 !/airplay/
 !/jdownloader/
-!/mediathek/
 
 # --- ESPHome
 /esphome/*
@@ -91,9 +90,3 @@ __pycache__/
 !/jdownloader/.env.example
 !/jdownloader/sortierer/
 
-# --- Mediathek-Abos (Merkliste geladener Folgen in ./daten bleibt draußen)
-/mediathek/*
-!/mediathek/docker-compose.yml
-!/mediathek/.env.example
-!/mediathek/mediathek.py
-!/mediathek/abos.json
