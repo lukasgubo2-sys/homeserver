@@ -8,8 +8,16 @@ Erkennung am Datei- bzw. Paketnamen: S01E02 / 1x02 → Serie, "[Gruppe] Name - 0
 sonst Film. Erzwingen: Paket in JDownloader nach downloads/filme, downloads/serien oder
 downloads/anime speichern. Ein Paket wird erst angefasst, wenn RUHE Sekunden lang keine Datei
 mehr geändert wurde und nichts mehr lädt (.part). Danach wird Jellyfin neu einlesen lassen.
+
+Schutz vor Schadsoftware (vor dem Einsortieren, für jedes Paket im Download-Ordner):
+- ClamAV-Scan (Signaturen holt freshclam 4x täglich). Fund in einem Video-Paket → ganzes Paket
+  gelöscht, sonst nur die befallene Datei. Ohne Signaturen wird nichts einsortiert.
+- In Video-Paketen werden ausführbare Dateien (.exe, .bat, .lnk, …) gelöscht – die gehören nie dazu.
+- Jedes Video muss am Dateianfang wirklich ein Video sein (z. B. "film.mkv", das eigentlich ein
+  Programm ist) – sonst wird das Paket gelöscht.
+Jeder Fund kommt als Mitteilung über Home Assistant aufs iPhone.
 """
-import os, re, sys, time, json, shutil, urllib.request
+import os, re, sys, time, json, shutil, subprocess, urllib.request
 
 MEDIEN = os.environ.get("MEDIEN", "/medien")
 EINGANG = os.path.join(MEDIEN, "downloads")
@@ -22,8 +30,17 @@ VIDEO = {".mkv", ".mp4", ".avi", ".m4v", ".mov", ".webm", ".ts", ".wmv", ".mpg",
 UNTERTITEL = {".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".sup"}
 LAEDT = re.compile(r"\.(part|jdtmp|tmp|crdownload)$", re.I)
 ARCHIV = re.compile(r"\.(rar|zip|7z|r\d\d|\d{3}|tar|gz)$", re.I)
-KRAM = {".nfo", ".txt", ".jpg", ".jpeg", ".png", ".url", ".sfv", ".md5", ".exe", ".html", ".srr"}
+KRAM = {".nfo", ".txt", ".jpg", ".jpeg", ".png", ".sfv", ".md5", ".html", ".srr"}
 KATEGORIEN = ("filme", "serien", "anime")
+GEFAEHRLICH = {".exe", ".scr", ".bat", ".cmd", ".com", ".msi", ".lnk", ".vbs", ".vbe", ".js", ".jse", ".wsf",
+               ".wsh", ".ps1", ".psm1", ".jar", ".apk", ".dll", ".hta", ".pif", ".reg", ".cpl", ".msc", ".scf",
+               ".sh", ".desktop", ".app", ".dmg", ".pkg", ".deb", ".rpm", ".appimage", ".iso", ".img", ".vhd",
+               ".docm", ".xlsm", ".pptm", ".url"}
+CLAMDB = os.environ.get("CLAMDB", "/clamdb")
+HA_URL = os.environ.get("HA_URL", "http://127.0.0.1:8123")
+HA_TOKEN = os.environ.get("HA_TOKEN", "")
+HA_NOTIFY = os.environ.get("HA_NOTIFY", "mobile_app_iphone_lukas")
+GEPRUEFT = {}  # Paketpfad → Stand (neueste Änderung), damit nicht jede Minute neu gescannt wird
 
 TAGS = re.compile(r"(?i)\b(2160p|1080p|720p|576p|480p|4k|uhd|web[- ]?dl|webrip|web|bluray|blu[- ]?ray|bdrip|"
                   r"brrip|dvdrip|dvd|hdtv|remux|x264|x265|h ?26[45]|hevc|avc|german|deutsch|english|dl|ac3|dts|"
@@ -173,6 +190,98 @@ def aufraeumen(pfad):
     log("  aufgeräumt:", os.path.relpath(pfad, EINGANG))
 
 
+# ---------------------------------------------------------------- Schutz vor Schadsoftware
+
+def melden(titel, text):
+    log(f"MELDUNG: {titel}: {text}")
+    if not HA_TOKEN:
+        return
+    req = urllib.request.Request(f"{HA_URL}/api/services/notify/{HA_NOTIFY}", method="POST",
+                                 data=json.dumps({"title": titel, "message": text}).encode(),
+                                 headers={"Authorization": f"Bearer {HA_TOKEN}", "Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(req, timeout=20)
+    except Exception as e:
+        log("Home Assistant nicht erreichbar:", e)
+
+
+def clamav_bereit():
+    try:
+        return any(f.endswith((".cvd", ".cld")) for f in os.listdir(CLAMDB))
+    except FileNotFoundError:
+        return False
+
+
+def virenscan(pfad):
+    """Liste befallener Dateien, oder None, wenn der Scan nicht geklappt hat."""
+    r = subprocess.run(["clamscan", "-r", "--no-summary", "--infected", f"--database={CLAMDB}",
+                        "--max-filesize=1000M", "--max-scansize=4000M", pfad],
+                       capture_output=True, text=True)
+    if r.returncode == 0:
+        return []
+    if r.returncode == 1:
+        return [z.rsplit(": ", 1) for z in r.stdout.splitlines() if z.endswith(" FOUND")]
+    log("  Virenscan fehlgeschlagen:", (r.stderr or r.stdout).strip()[-300:])
+    return None
+
+
+def ist_echtes_video(d):
+    """Prüft die ersten Bytes: Matroska/WebM, MP4/MOV, AVI, MPEG-TS/PS, ASF/WMV."""
+    with open(d, "rb") as f:
+        k = f.read(400)
+    if len(k) < 16:
+        return False
+    return (k[:4] == b"\x1a\x45\xdf\xa3"                     # mkv, webm
+            or k[4:8] in (b"ftyp", b"moov", b"mdat", b"free", b"wide", b"skip")  # mp4, m4v, mov
+            or (k[:4] == b"RIFF" and k[8:12] == b"AVI ")       # avi
+            or (k[0] == 0x47 and len(k) > 376 and k[188] == 0x47)  # mpeg-ts
+            or k[:4] in (b"\x00\x00\x01\xba", b"\x00\x00\x01\xb3")  # mpeg-ps
+            or k[:16] == bytes.fromhex("3026b2758e66cf11a6d900aa0062ce6c"))  # asf/wmv
+
+
+def loeschen(pfad):
+    if os.path.isdir(pfad):
+        shutil.rmtree(pfad, ignore_errors=True)
+    elif os.path.exists(pfad):
+        os.remove(pfad)
+
+
+def pruefen(pfad, kategorie):
+    """True, wenn das Paket (noch) existiert und sauber ist."""
+    name = os.path.basename(pfad)
+    dateien = [pfad] if os.path.isfile(pfad) else list(alle_dateien(pfad))
+    hat_video = any(os.path.splitext(d)[1].lower() in VIDEO for d in dateien)
+    log("Prüfe:", name)
+    funde = virenscan(pfad)
+    if funde is None:
+        return False
+    if funde:
+        liste = ", ".join(f"{os.path.basename(d)} ({sig.removesuffix(' FOUND')})" for d, sig in funde)
+        if hat_video:
+            loeschen(pfad)
+            melden("Download gelöscht: Virus", f"{name}: {liste}. Das ganze Paket wurde gelöscht.")
+            return False
+        for d, _ in funde:
+            loeschen(d)
+        melden("Virus im Download gelöscht", f"{name}: {liste}")
+    if not hat_video:
+        return os.path.exists(pfad)
+    weg = []
+    for d in dateien:
+        endung = os.path.splitext(d)[1].lower()
+        if endung in GEFAEHRLICH and os.path.exists(d):
+            loeschen(d)
+            weg.append(os.path.basename(d))
+        elif endung in VIDEO and not ist_probe(d) and not ist_echtes_video(d):
+            loeschen(pfad)
+            melden("Download gelöscht: falsches Video",
+                   f"{name}: {os.path.basename(d)} ist keine echte Videodatei (vermutlich Schadsoftware).")
+            return False
+    if weg:
+        melden("Verdächtige Dateien gelöscht", f"{name}: {', '.join(weg)} (gehören nicht zu einem Video)")
+    return True
+
+
 def jellyfin_neu_einlesen():
     if not JELLYFIN_KEY:
         return
@@ -197,10 +306,21 @@ def durchlauf():
         else:
             pakete.append((pfad, None))
     neu = False
+    if pakete and not clamav_bereit():
+        log("Noch keine Virensignaturen – warte mit dem Einsortieren")
+        return
     for pfad, kat in pakete:
         try:
-            if ist_ruhig(pfad):
+            if not ist_ruhig(pfad):
+                continue
+            stand = max(os.path.getmtime(d) for d in ([pfad] if os.path.isfile(pfad) else alle_dateien(pfad)))
+            if GEPRUEFT.get(pfad) == stand:
+                continue  # schon geprüft, keine Videos drin → liegen lassen
+            if pruefen(pfad, kat):
                 neu |= paket_sortieren(pfad, kat)
+                if os.path.exists(pfad):
+                    GEPRUEFT[pfad] = max((os.path.getmtime(d) for d in
+                                          ([pfad] if os.path.isfile(pfad) else alle_dateien(pfad))), default=0)
         except Exception as e:
             log("FEHLER bei", pfad, e)
     if neu:

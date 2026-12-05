@@ -1,6 +1,7 @@
 # JDownloader 2 mit Weboberfläche im Browser: http://192.168.178.140:5800
 # Downloads landen in ~/medien/downloads; der Sortierer verschiebt fertige Filme/Serien/Anime
-# automatisch nach ~/medien/filme|serien|anime und lässt Jellyfin neu einlesen.
+# automatisch nach ~/medien/filme|serien|anime und lässt Jellyfin neu einlesen –
+# vorher prüft er sie mit ClamAV auf Viren (Funde werden gelöscht und aufs iPhone gemeldet).
 services:
   jdownloader:
     container_name: jdownloader
@@ -27,12 +28,13 @@ services:
 
   sortierer:
     container_name: jdownloader-sortierer
-    image: python:3.13-alpine
+    build: ./sortierer        # Python + ClamAV-Virenscanner
+    image: jdownloader-sortierer
     restart: unless-stopped
     logging: *log
     network_mode: host       # erreicht Jellyfin unter 127.0.0.1:8096
     user: "1000:1000"
-    env_file: .env           # JELLYFIN_KEY (nicht im Repo, Vorlage .env.example)
+    env_file: .env           # JELLYFIN_KEY, HA_TOKEN (nicht im Repo, Vorlage .env.example)
     environment:
       TZ: Europe/Berlin
       PYTHONUNBUFFERED: 1
@@ -43,4 +45,4 @@ services:
     volumes:
       - ${HOME}/medien:/medien
       - ./sortierer:/app:ro
-    command: ["python", "-u", "/app/sortieren.py"]
+      - ./clamdb:/clamdb       # Virensignaturen (~300 MB, nicht im Repo)

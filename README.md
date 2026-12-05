@@ -16,6 +16,7 @@ Jeder Ordner ist ein eigenes Docker-Compose-Projekt.
 | [airplay/](airplay/) | AirPlay-Empfänger „Musikanlage“ → Bluetooth-Adapter an der Musikanlage | – |
 | [music-assistant/](music-assistant/) | Music Assistant: Musik (Spotify, Radio, eigene Musik) auf Lautsprecher/Fernseher, in HA ein- und ausschaltbar | http://192.168.178.140:8095 |
 | [jdownloader/](jdownloader/) | JDownloader 2 mit Weboberfläche im Browser; Filme/Serien/Anime werden automatisch in die Jellyfin-Ordner sortiert | http://192.168.178.140:5800 |
+| [mediathek/](mediathek/) | Mediathek-Abos: neue Tatorte und Hubert und Staller automatisch aus der ARD-Mediathek nach Jellyfin | – |
 
 Auf dem Server liegen die Projekte unter `~/homeserver/`. Die alten Pfade (`~/homeassistant`, `~/esphome`, …) sind Verknüpfungen dorthin.
 
@@ -234,6 +235,15 @@ Archive entpackt JDownloader selbst. Einstellungen und Linklisten liegen in `jdo
 Java ist auf 768 MB begrenzt (`JDOWNLOADER_MAX_MEM`), weil der Server nur 8 GB RAM hat. Optional lässt sich ein
 MyJDownloader-Konto eintragen, dann geht es auch über die App/my.jdownloader.org.
 
+**Schutz vor Schadsoftware:** bevor etwas einsortiert wird, prüft der Sortierer jedes Paket mit ClamAV
+(eigenes Image aus [Dockerfile](jdownloader/sortierer/Dockerfile), weil es das offizielle ClamAV-Image nicht für
+ARM64 gibt; Signaturen in `jdownloader/clamdb/`, freshclam holt sie 4× täglich). Fund in einem Video-Paket → ganzes
+Paket gelöscht, in anderen Downloads nur die befallene Datei. Aus Video-Paketen werden außerdem ausführbare Dateien
+(`.exe`, `.bat`, `.lnk`, `.iso`, …) gelöscht, und jedes Video muss an den ersten Bytes wirklich ein Video sein
+(gefälschte `film.mkv` → Paket gelöscht). Jeder Fund kommt über Home Assistant als Mitteilung aufs iPhone
+(`HA_TOKEN` in `jdownloader/.env`). Ohne Virensignaturen wird nichts einsortiert. Ein Scan braucht ~8 s und kurz
+rund 1 GB RAM (clamscan lädt die Signaturen jedes Mal; ein dauerhaft laufender clamd bräuchte das ständig).
+
 **Automatisch in Jellyfin:** der zweite Container `jdownloader-sortierer` ([sortieren.py](jdownloader/sortierer/sortieren.py))
 schaut jede Minute in `~/medien/downloads`. Ist ein Paket 5 Minuten unverändert und lädt nichts mehr (`.part`),
 verschiebt er die Videos (samt Untertiteln) so, wie Jellyfin sie erwartet, räumt den Paketordner auf und lässt
@@ -251,6 +261,27 @@ Datei liegen. Andere Downloads (keine Videos) bleiben einfach in `~/medien/downl
 `docker logs jdownloader-sortierer`. Ausprobieren, wie ein Name einsortiert würde:
 `python3 jdownloader/sortierer/sortieren.py --test "Name.S01E02.1080p.mkv"`.
 Auf der Platte sind nur noch gut 30 GB frei – große Downloads im Blick behalten.
+
+## Mediathek-Abos (Tatort, Hubert und Staller)
+
+Container `mediathek` ([mediathek.py](mediathek/mediathek.py)) fragt alle 2 Stunden die öffentliche Filmliste von
+MediathekViewWeb ab und lädt neue Folgen in Full HD direkt von den ARD-Servern. Welche Sendungen, steht in
+[abos.json](mediathek/abos.json):
+
+- **Tatort:** nur Erstausstrahlungen (Sonntag 20:15, alle ARD-Anstalten – neue Tatorte stehen unter dem
+  produzierenden Sender wie HR/SWR/WDR, nicht unter „ARD“), ohne Audiodeskription/Gebärdensprache/klare Sprache.
+  Ablage `~/medien/mediathek/Tatort/Season <Jahr>/Tatort <Datum> - <Titel>.mp4` mit eigener `.nfo` (Titel,
+  Inhalt, Sender) und Vorschaubild. Jellyfin-Bibliothek **„Mediathek“** holt bewusst keine Internet-Metadaten
+  (TMDb würde Tatorte falsch zuordnen).
+- **Hubert und Staller / Hubert ohne Staller:** Folgen mit `(S14/E01)` im Titel → `~/medien/serien/Hubert und
+  Staller (2011)/Season 14/…`; Jellyfin erkennt die Serie selbst (TMDb „Hubert ohne Staller“). Nur Staffeln ab der
+  beim Start neuesten (14), damit die täglichen BR-Wiederholungen alter Staffeln nicht die Platte füllen.
+
+Beim ersten Lauf eines Abos wird nur die neueste Folge geladen, danach jede neue. Geladene Folgen merkt sich
+`mediathek/daten/geladen.json` – gelöschte Folgen kommen also nicht wieder. Geladen wird nur, wenn danach noch
+20 GB frei sind (`MIN_FREI_GB`). Tatort/Hubert ≈ 1,8 GB pro Folge. Was die Abos gerade finden:
+`python3 mediathek/mediathek.py --zeigen` (mit `ABOS=mediathek/abos.json`). Protokoll: `docker logs mediathek`.
+Neues Abo: Eintrag in `abos.json` ergänzen, `docker restart mediathek`.
 
 ## Jellyfin-Plugins und Homepage
 

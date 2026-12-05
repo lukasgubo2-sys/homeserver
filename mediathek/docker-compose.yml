@@ -1,0 +1,26 @@
+# Mediathek-Abos: lädt neue Folgen (Tatort, Hubert und Staller, …) aus der ARD-Mediathek nach ~/medien,
+# Jellyfin zeigt sie unter "Mediathek" bzw. "Serien". Abos stehen in abos.json.
+services:
+  mediathek:
+    container_name: mediathek
+    image: python:3.13-alpine
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+    network_mode: host       # erreicht Jellyfin unter 127.0.0.1:8096
+    user: "1000:1000"
+    env_file: .env           # JELLYFIN_KEY (nicht im Repo, Vorlage .env.example)
+    environment:
+      TZ: Europe/Berlin
+      INTERVALL: 7200        # alle 2 Stunden nach neuen Folgen schauen
+      MIN_FREI_GB: 20        # nichts laden, wenn danach weniger frei wäre
+    security_opt:
+      - label=disable
+    volumes:
+      - ${HOME}/medien:/medien
+      - ./daten:/daten       # welche Folgen schon geladen wurden (nicht im Repo)
+      - ./mediathek.py:/app/mediathek.py:ro
+      - ./abos.json:/app/abos.json:ro
+    command: ["python", "-u", "/app/mediathek.py"]
