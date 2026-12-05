@@ -255,8 +255,11 @@ Jellyfin neu einlesen (API-Schlüssel in `jdownloader/.env`):
 | sonst | `filme/Titel (Jahr)/Titel (Jahr).mkv` (Titel/Jahr aus Paket- bzw. Dateiname, Release-Kürzel fallen weg) |
 
 **YouTube:** eine Packagizer-Regel in JDownloader („YouTube → youtube-Ordner (Homeserver)“, in
-`config/cfg/…PackagizerSettings.rulelist.json`) legt alles von YouTube nach `downloads/youtube/<Kanal>`; der
-YouTube-Dateiname enthält die Video-ID (`*VIDEO_NAME* [*VIDEO_ID*].*EXT*`, `…YoutubeConfig.json`). Der Sortierer
+`config/cfg/…PackagizerSettings.rulelist.json`) legt alles von YouTube nach `downloads/youtube/<Kanal>`.
+YouTube-Einstellungen in `config/cfg/plugins/youtube/` (nur bei gestopptem Container ändern, sonst überschreibt
+JDownloader sie): Dateiname `*VIDEO_NAME* [*VIDEO_ID*].*EXT*`, Paket = `*CHANNEL_NAME*`, höchstens 1080p, nur H.264
+(AV1/VP9 gesperrt – laufen nicht auf jedem Fernseher), automatisch nur das Video (Ton, Bild, Beschreibung,
+Untertitel abgeschaltet; im LinkGrabber weiter von Hand wählbar). Der Sortierer
 holt damit von der YouTube-Seite Kanal, Datum, Beschreibung, Vorschaubild (maxres) und Kanalbild und legt ab:
 `~/medien/youtube/<Kanal>/Season <Jahr>/<Datum> - <Titel>.mp4` + `.nfo` + `-thumb.jpg`, im Kanalordner
 `tvshow.nfo`, `poster.jpg` (Kanalbild), `fanart.jpg`. Jellyfin-Bibliothek **„YouTube“** (Serien-Typ, ohne
