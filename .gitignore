@@ -13,6 +13,7 @@
 !/homepage/
 !/music-assistant/
 !/airplay/
+!/jdownloader/
 
 # --- ESPHome
 /esphome/*
@@ -82,3 +83,7 @@ __pycache__/
 # simon42-Dashboard (enthält Familiennamen) – nur lokal gesichert
 /homeassistant/dashboards/lovelace.simon42_strat
 /homeassistant/tools/.awido-oid
+
+# --- JDownloader (Einstellungen, Linklisten, MyJDownloader-Anmeldung in ./config bleiben draußen)
+/jdownloader/*
+!/jdownloader/docker-compose.yml

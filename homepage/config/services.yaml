@@ -44,6 +44,11 @@
         href: http://192.168.178.140:8095
         description: Spotify & Radio auf Musikanlage und Fernseher
         siteMonitor: http://192.168.178.140:8095/info
+    - JDownloader:
+        icon: jdownloader.svg
+        href: http://192.168.178.140:5800
+        description: Downloads (landen in ~/Downloads/jdownloader)
+        siteMonitor: http://192.168.178.140:5800
 
 - Netzwerk & System:
     - AdGuard Home:

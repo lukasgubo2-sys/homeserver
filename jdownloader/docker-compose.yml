@@ -1,0 +1,25 @@
+# JDownloader 2 mit Weboberfläche im Browser: http://192.168.178.140:5800
+# Fertige Downloads landen in ~/Downloads/jdownloader.
+services:
+  jdownloader:
+    container_name: jdownloader
+    image: jlesage/jdownloader-2:latest
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "5800:5800"          # Weboberfläche (noVNC)
+    environment:
+      USER_ID: 1000
+      GROUP_ID: 1000
+      TZ: Europe/Berlin
+      KEEP_APP_RUNNING: 1    # JDownloader nach Update/Absturz selbst neu starten
+      JDOWNLOADER_MAX_MEM: 768M   # Server hat nur 8 GB RAM
+      DARK_MODE: 1
+    security_opt:
+      - label=disable
+    volumes:
+      - ./config:/config     # Einstellungen, Linkliste, ggf. MyJDownloader-Anmeldung (nicht im Repo)
+      - ${HOME}/Downloads/jdownloader:/output

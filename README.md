@@ -15,6 +15,7 @@ Jeder Ordner ist ein eigenes Docker-Compose-Projekt.
 | [homepage/](homepage/) | Homepage: Startseite mit Links und Status aller Dienste | http://192.168.178.140:3003 |
 | [airplay/](airplay/) | AirPlay-Empfänger „Musikanlage“ → Bluetooth-Adapter an der Musikanlage | – |
 | [music-assistant/](music-assistant/) | Music Assistant: Musik (Spotify, Radio, eigene Musik) auf Lautsprecher/Fernseher, in HA ein- und ausschaltbar | http://192.168.178.140:8095 |
+| [jdownloader/](jdownloader/) | JDownloader 2 mit Weboberfläche im Browser, Downloads nach `~/Downloads/jdownloader` | http://192.168.178.140:5800 |
 
 Auf dem Server liegen die Projekte unter `~/homeserver/`. Die alten Pfade (`~/homeassistant`, `~/esphome`, …) sind Verknüpfungen dorthin.
 
@@ -223,6 +224,16 @@ Alle Container laufen mit `restart: unless-stopped` und starten nach einem Neust
 
 - Lokaler Kalender `calendar.geburtstage`, Termine ganztägig mit „Wiederholen: jährlich“. Titel z. B. `Oma (1950)` – das Jahr in Klammern ergibt das Alter in der Nachricht.
 - [homeassistant/config/geburtstage.yaml](homeassistant/config/geburtstage.yaml): Erinnerung um 8 Uhr aufs iPhone.
+
+## JDownloader
+
+Container `jlesage/jdownloader-2`: die normale JDownloader-Oberfläche läuft im Container und wird per Browser
+(noVNC) unter http://192.168.178.140:5800 bedient – auch über Tailscale von unterwegs. Links einfach in das Fenster
+einfügen (Strg+V bzw. „Links hinzufügen“). Fertige Dateien landen in `~/Downloads/jdownloader` (im Container `/output`).
+Einstellungen und Linklisten liegen in `jdownloader/config/` (nicht im Repo). Java ist auf 768 MB begrenzt
+(`JDOWNLOADER_MAX_MEM`), weil der Server nur 8 GB RAM hat. Optional lässt sich in den Einstellungen ein
+MyJDownloader-Konto eintragen, dann geht es auch über die App/my.jdownloader.org. Auf der Platte sind nur noch
+gut 30 GB frei – große Downloads im Blick behalten.
 
 ## Jellyfin-Plugins und Homepage
 

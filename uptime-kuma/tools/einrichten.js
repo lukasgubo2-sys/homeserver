@@ -66,6 +66,7 @@ const ping = (name, hostname) => ({ ...basis, type: "ping", name, hostname });
         http("Grafana", `http://${SERVER}:3000/api/health`),
         http("Jellyfin", `http://${SERVER}:8096/health`),
         http("ESPHome", `http://${SERVER}:6052/`),
+        http("JDownloader", `http://${SERVER}:5800/`),
         http("AdGuard Weboberfläche", `http://${SERVER}:3002/login.html`),
         { ...basis, type: "dns", name: "AdGuard DNS", hostname: "google.com",
           dns_resolve_server: SERVER, port: 53, dns_resolve_type: "A" },
