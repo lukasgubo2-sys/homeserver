@@ -4,8 +4,10 @@ Eingang:  /medien/downloads/<Paket>/...           (JDownloader-Zielordner)
 Ziel:     /medien/filme/Titel (Jahr)/Titel (Jahr).mkv
           /medien/serien/Name/Season 01/Name S01E02.mkv
           /medien/anime/Name/...
+          /medien/youtube/Kanal/Season 2025/2025-12-31 - Titel.mp4 (+ .nfo, Vorschaubild, Kanalbild)
 Erkennung am Datei- bzw. Paketnamen: S01E02 / 1x02 → Serie, "[Gruppe] Name - 05" → Anime,
-sonst Film. Erzwingen: Paket in JDownloader nach downloads/filme, downloads/serien oder
+sonst Film. YouTube-Videos (JDownloader legt sie per Packagizer-Regel nach downloads/youtube,
+Dateiname "Titel [VIDEO_ID].mp4") holen sich Kanal, Datum und Beschreibung von YouTube. Erzwingen: Paket in JDownloader nach downloads/filme, downloads/serien oder
 downloads/anime speichern. Ein Paket wird erst angefasst, wenn RUHE Sekunden lang keine Datei
 mehr geändert wurde und nichts mehr lädt (.part). Danach wird Jellyfin neu einlesen lassen.
 
@@ -31,7 +33,7 @@ UNTERTITEL = {".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".sup"}
 LAEDT = re.compile(r"\.(part|jdtmp|tmp|crdownload)$", re.I)
 ARCHIV = re.compile(r"\.(rar|zip|7z|r\d\d|\d{3}|tar|gz)$", re.I)
 KRAM = {".nfo", ".txt", ".jpg", ".jpeg", ".png", ".sfv", ".md5", ".html", ".srr"}
-KATEGORIEN = ("filme", "serien", "anime")
+KATEGORIEN = ("filme", "serien", "anime", "youtube")
 GEFAEHRLICH = {".exe", ".scr", ".bat", ".cmd", ".com", ".msi", ".lnk", ".vbs", ".vbe", ".js", ".jse", ".wsf",
                ".wsh", ".ps1", ".psm1", ".jar", ".apk", ".dll", ".hta", ".pif", ".reg", ".cpl", ".msc", ".scf",
                ".sh", ".desktop", ".app", ".dmg", ".pkg", ".deb", ".rpm", ".appimage", ".iso", ".img", ".vhd",
@@ -124,6 +126,94 @@ def ziel_fuer(video, paket, kategorie, einzeln=True):
     return os.path.join("filme", film), film
 
 
+# ---------------------------------------------------------------- YouTube
+
+YT_ID = re.compile(r"\[([A-Za-z0-9_-]{11})\]")
+YT_UA = "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
+
+
+def yt_infos(vid):
+    """Titel, Kanal, Datum, Beschreibung, Kanalbild von der YouTube-Seite (ohne API-Schlüssel)."""
+    req = urllib.request.Request(f"https://www.youtube.com/watch?v={vid}&hl=de", headers={
+        "User-Agent": YT_UA, "Accept-Language": "de-DE,de;q=0.9", "Cookie": "SOCS=CAI; CONSENT=YES+"})
+    h = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
+    m = re.search(r"ytInitialPlayerResponse\s*=\s*(\{.+?\})\s*;\s*(?:var\s|</script)", h, re.S)
+    p = json.loads(m.group(1))
+    vd = p["videoDetails"]
+    mf = p.get("microformat", {}).get("playerMicroformatRenderer", {})
+    a = re.search(r'"videoOwnerRenderer":\{"thumbnail":\{"thumbnails":\[(.*?)\]', h)
+    return {"titel": vd.get("title", ""), "kanal": vd.get("author") or mf.get("ownerChannelName", "YouTube"),
+            "datum": (mf.get("publishDate") or mf.get("uploadDate") or "")[:10],
+            "text": vd.get("shortDescription", ""), "minuten": int(vd.get("lengthSeconds") or 0) // 60,
+            "kanalbild": json.loads("[" + a.group(1) + "]")[-1]["url"] if a else None}
+
+
+def bild_laden(url, ziel):
+    if os.path.exists(ziel):
+        return
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": YT_UA})
+        with urllib.request.urlopen(req, timeout=30) as r, open(ziel + ".tmp", "wb") as f:
+            f.write(r.read())
+        os.rename(ziel + ".tmp", ziel)
+    except Exception as e:
+        log("  kein Bild:", url[:60], e)
+
+
+def youtube_einsortieren(video, untertitel):
+    stamm, endung = os.path.splitext(os.path.basename(video))
+    m = YT_ID.search(stamm)
+    if not m:
+        return None
+    vid = m.group(1)
+    try:
+        i = yt_infos(vid)
+    except Exception as e:
+        log("  YouTube-Infos nicht abrufbar:", e)
+        i = {"titel": YT_ID.sub("", stamm).strip(), "kanal": "YouTube", "text": "", "minuten": 0, "kanalbild": None,
+             "datum": time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(video)))}
+    from xml.sax.saxutils import escape
+    datum = i["datum"] or time.strftime("%Y-%m-%d")
+    kanal_ordner = os.path.join(MEDIEN, "youtube", dateiname_sicher(i["kanal"]))
+    ordner = os.path.join(kanal_ordner, f"Season {datum[:4]}")
+    name = dateiname_sicher(f"{datum} - {i['titel']}")[:150]
+    ziel = os.path.join(ordner, name + endung.lower())
+    if not verschieben(video, ziel):
+        return False
+    for u in untertitel:
+        if u.startswith(os.path.splitext(video)[0]):
+            verschieben(u, os.path.join(ordner, name + u[len(os.path.splitext(video)[0]):]))
+    # Folgennummer = Platz nach Datum im Jahr (Dateinamen beginnen mit dem Datum)
+    nr = sorted(d for d in os.listdir(ordner) if os.path.splitext(d)[1].lower() in VIDEO).index(os.path.basename(ziel)) + 1
+    with open(os.path.join(ordner, name + ".nfo"), "w", encoding="utf-8") as f:
+        f.write(f"""<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<episodedetails>
+  <title>{escape(i['titel'])}</title>
+  <showtitle>{escape(i['kanal'])}</showtitle>
+  <season>{datum[:4]}</season>
+  <episode>{nr}</episode>
+  <aired>{datum}</aired>
+  <plot>{escape(i['text'])}</plot>
+  <runtime>{i['minuten']}</runtime>
+  <uniqueid type="youtube">{vid}</uniqueid>
+</episodedetails>
+""")
+    vorschau = os.path.join(ordner, name + "-thumb.jpg")
+    bild_laden(f"https://i.ytimg.com/vi/{vid}/maxresdefault.jpg", vorschau)
+    if not os.path.exists(vorschau) or os.path.getsize(vorschau) < 2000:  # alte Videos: kein maxres
+        loeschen(vorschau)
+        bild_laden(f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg", vorschau)
+    if not os.path.exists(os.path.join(kanal_ordner, "tvshow.nfo")):
+        with open(os.path.join(kanal_ordner, "tvshow.nfo"), "w", encoding="utf-8") as f:
+            f.write(f'<?xml version="1.0" encoding="utf-8" standalone="yes"?>\n<tvshow>\n'
+                    f'  <title>{escape(i["kanal"])}</title>\n  <studio>YouTube</studio>\n</tvshow>\n')
+    if i.get("kanalbild"):
+        bild_laden(re.sub(r"=s\d+-", "=s800-", i["kanalbild"]), os.path.join(kanal_ordner, "poster.jpg"))
+    if os.path.exists(vorschau) and not os.path.exists(os.path.join(kanal_ordner, "fanart.jpg")):
+        shutil.copyfile(vorschau, os.path.join(kanal_ordner, "fanart.jpg"))  # Hintergrund für den Kanal
+    return True
+
+
 def alle_dateien(ordner):
     for wurzel, _, dateien in os.walk(ordner):
         for d in dateien:
@@ -163,6 +253,12 @@ def paket_sortieren(pfad, kategorie):
     untertitel = [d for d in dateien if os.path.splitext(d)[1].lower() in UNTERTITEL]
     bewegt = False
     for v in videos:
+        if kategorie == "youtube":
+            ok = youtube_einsortieren(v, untertitel)
+            if ok is None:  # ohne Video-ID im Namen: nach youtube/Sonstiges
+                ok = verschieben(v, os.path.join(MEDIEN, "youtube", "Sonstiges", os.path.basename(v)))
+            bewegt |= ok
+            continue
         ordner, neu = ziel_fuer(v, paket, kategorie, einzeln=len(videos) == 1)
         endung = os.path.splitext(v)[1].lower()
         if verschieben(v, os.path.join(MEDIEN, ordner, neu + endung)):

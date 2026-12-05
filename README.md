@@ -254,6 +254,15 @@ Jellyfin neu einlesen (API-Schlüssel in `jdownloader/.env`):
 | `[Gruppe] Name - 05 …` | `anime/Name/…` (Dateiname bleibt) |
 | sonst | `filme/Titel (Jahr)/Titel (Jahr).mkv` (Titel/Jahr aus Paket- bzw. Dateiname, Release-Kürzel fallen weg) |
 
+**YouTube:** eine Packagizer-Regel in JDownloader („YouTube → youtube-Ordner (Homeserver)“, in
+`config/cfg/…PackagizerSettings.rulelist.json`) legt alles von YouTube nach `downloads/youtube/<Kanal>`; der
+YouTube-Dateiname enthält die Video-ID (`*VIDEO_NAME* [*VIDEO_ID*].*EXT*`, `…YoutubeConfig.json`). Der Sortierer
+holt damit von der YouTube-Seite Kanal, Datum, Beschreibung, Vorschaubild (maxres) und Kanalbild und legt ab:
+`~/medien/youtube/<Kanal>/Season <Jahr>/<Datum> - <Titel>.mp4` + `.nfo` + `-thumb.jpg`, im Kanalordner
+`tvshow.nfo`, `poster.jpg` (Kanalbild), `fanart.jpg`. Jellyfin-Bibliothek **„YouTube“** (Serien-Typ, ohne
+Internet-Metadaten): Kanal = Serie, Jahr = Staffel. Nur-Ton-Downloads (MP3/M4A) bleiben in `downloads/youtube`.
+Hinweis: YouTubes Nutzungsbedingungen erlauben Herunterladen eigentlich nur über YouTube selbst.
+
 Wird falsch geraten, im LinkGrabber als Speicherort einen Unterordner wählen: `…/filme`, `…/serien` oder `…/anime`
 erzwingt die Art (z. B. Anime ohne `[Gruppe]`, oder Serien ohne Folgennummer). Gibt es das Ziel schon, bleibt die
 Datei liegen. Andere Downloads (keine Videos) bleiben einfach in `~/medien/downloads`. Protokoll:
