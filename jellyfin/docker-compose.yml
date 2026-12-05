@@ -15,3 +15,6 @@ services:
       - ./config:/config
       - ./cache:/cache
       - ${HOME}/medien:/media:ro
+      # beschreibbar für das Plugin „Mediathek Downloader“ (Rest von ~/medien bleibt nur lesbar):
+      - ${HOME}/medien/mediathek:/media/mediathek             # Serien (Bibliothek „Mediathek“)
+      - ${HOME}/medien/mediathek-filme:/media/mediathek-filme # Spielfilme (Bibliothek „Filme“)

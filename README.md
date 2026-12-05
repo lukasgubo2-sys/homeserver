@@ -263,10 +263,27 @@ Auf der Platte sind nur noch gut 30 GB frei – große Downloads im Blick behalt
 
 ## ARD Mediathek in Jellyfin
 
-Kein automatisches Herunterladen. Zum Test liegen einmalig zwei Folgen da: Tatort „4 Finger“ in
-`~/medien/mediathek/Tatort/` (Jellyfin-Bibliothek **„Mediathek“**, ohne Internet-Metadaten, Infos aus eigener `.nfo`)
-und Hubert ohne Staller S14E01 in `~/medien/serien/Hubert und Staller (2011)/`. Ein früheres Abo-Skript
-(`mediathek/`) wurde wieder entfernt; es steht noch in der Git-Historie (Commit bd684fd).
+Plugin **„Mediathek Downloader“** ([MediathekViewDL](https://github.com/CatNoir2006/jellyfin-plugin-MediathekViewDL),
+GPL-3.0, Version 0.8.4.0 für Jellyfin 12; Plugin-Quelle
+`https://raw.githubusercontent.com/CatNoir2006/jellyfin-plugin-manifest/main/manifest.json`). Vor der Installation
+durchgesehen (Dezember 2026): Verbindungen nur zu mediathekviewweb.de, ARD/ZDF-Servern (feste Domainliste, nur
+HTTPS) und api.zapp.mediathekview.de; startet nur Jellyfins eigenes ffmpeg; löscht nur eigene `.mvdl-tmp`-Dateien
+(und tote `.strm`, abgeschaltet); alle Plugin-Funktionen nur für Admins; Release wird öffentlich per GitHub Actions
+gebaut, Jellyfin prüft die Prüfsumme.
+
+- **Stöbern und anschauen (alle Konten, ohne Download):** in den Jellyfin-Apps unter *Kanäle* →
+  **„Mediathek (Virtual)“** → Tatort / Hubert ohne Staller → Folge wählen → spielt direkt vom ARD-Server.
+  Das sind „virtuelle Abos“ (Dashboard → Plugins → Mediathek Downloader → Abo Verwaltung); sie laden nachweislich
+  nichts herunter. Weitere Sendungen dort als *virtuelles* Abo hinzufügen.
+- **Einzeln herunterladen (nur Admin):** Dashboard → Plugins → Mediathek Downloader → *Suche* → „Direkt-Download“.
+  Serien landen in `~/medien/mediathek` (Bibliothek „Mediathek“), Spielfilme in `~/medien/mediathek-filme`
+  (zweiter Ordner der Bibliothek „Filme“). Nur diese zwei Ordner sind für Jellyfin beschreibbar, der Rest von
+  `~/medien` bleibt nur lesbar ([docker-compose.yml](jellyfin/docker-compose.yml)). Mindestens 20 GB bleiben frei.
+- **Kein automatisches Herunterladen:** es gibt keine normalen Abos, und der geplante Task „Mediathek
+  Abo-Downloader“ hat keinen Zeitplan mehr (Dashboard → Geplante Aufgaben).
+
+Plugin-Einstellungen liegen in `jellyfin/config/plugins/configurations/` (nicht im Repo). Testfolgen von vorher:
+Tatort „4 Finger“ (`~/medien/mediathek/Tatort/`) und Hubert ohne Staller S14E01 (`~/medien/serien/`).
 
 ## Jellyfin-Plugins und Homepage
 
