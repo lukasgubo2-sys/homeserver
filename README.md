@@ -292,10 +292,24 @@ gebaut, Jellyfin prüft die Prüfsumme.
 Plugin-Einstellungen liegen in `jellyfin/config/plugins/configurations/` (nicht im Repo). Testfolgen von vorher:
 Tatort „4 Finger“ (`~/medien/mediathek/Tatort/`) und Hubert ohne Staller S14E01 (`~/medien/serien/`).
 
+## Jellyfin-Optik (Fanart, Media Bar)
+
+Vom Benutzer per Klick installiert (Auto-Modus blockiert Fremd-Plugins), vorher durchgesehen:
+
+- **Fanart** (offizieller Katalog): zusätzliche Bilder (Logos, Banner, Hintergründe) für Filme, Serien, Staffeln und
+  Musik – in allen Bibliotheken als Bildquelle **nach** TMDb eingetragen.
+- **Media Bar** + **File Transformation** (Plugin-Quelle `https://www.iamparadox.dev/jellyfin/plugins/manifest.json`):
+  großes Banner mit Hintergrundbild und Logo oben auf der Startseite (Web und Apps, die die Weboberfläche nutzen).
+  Skript kommt eingebettet vom eigenen Server (`/MediaBar/slideshowpure.js`). **Trailer aus** (`EnableTrailers:
+  false`), sonst lädt der Browser YouTube-Code; der SponsorBlock-Abruf ist standardmäßig aus.
+
+Fehlende Bilder nachladen: Bibliothek → ⋮ → *Metadaten aktualisieren* → „Fehlende Bilder suchen“.
+
 ## Jellyfin-Plugins und Homepage
 
 **Jellyfin-Plugins:** Intro Skipper, Segment Editor (beide aus der Quelle `https://manifest.intro-skipper.org/manifest.json`,
-in Jellyfin als Plugin-Repository eingetragen), Playback Reporting, TMDb Box Sets, Open Subtitles, AniList.
+in Jellyfin als Plugin-Repository eingetragen), Playback Reporting, TMDb Box Sets, Open Subtitles, AniList, Mediathek Downloader,
+Fanart, Media Bar, File Transformation.
 Gekaufte iTunes-Filme (.m4v mit Apple-Kopierschutz, im Protokoll `drmi`/`drms`) kann Jellyfin nicht abspielen. Open Subtitles braucht ein kostenloses Konto auf opensubtitles.com (Dashboard → Plugins → Open Subtitles).
 Plugins liegen in `jellyfin/config/plugins/` (nicht im Repo), Updates über Dashboard → Plugins.
 
